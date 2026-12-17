@@ -1,0 +1,3658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pickleball Academy Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #090D16;
+      background-image: radial-gradient(circle at 80% 10%, rgba(34, 197, 94, 0.08) 0%, transparent 45%),
+                        radial-gradient(circle at 10% 80%, rgba(6, 182, 212, 0.06) 0%, transparent 45%);
+    }
+
+    /* Glassmorphism & Glow Effects */
+    .glass-card {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .glass-card-glow {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.1);
+    }
+
+    .tab-active {
+      background: linear-gradient(135deg, #22C55E 0%, #10B981 100%);
+      color: #022C22;
+      font-weight: 700;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+      border: 1px solid #34D399;
+    }
+
+    .btn-neon-green {
+      background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
+      color: #022C22;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+      font-weight: 700;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-neon-green:hover {
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-neon-cyan {
+      background: linear-gradient(135deg, #06B6D4 0%, #0891B2 100%);
+      color: #082F49;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.35);
+      font-weight: 700;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-neon-cyan:hover {
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Area cetak khusus laporan PDF / Raport */
+    #print-area { display: none; }
+
+    @media print {
+      body > *:not(#print-area) {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        padding: 24px;
+        color: #0f172a;
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090D16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E293B;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #22C55E;
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col md:flex-row">
+
+  <!-- Sidebar -->
+  <aside class="no-print w-full md:w-64 bg-[#0B101D]/95 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col shrink-0 z-20">
+    <div class="p-6 border-b border-slate-800/60 flex items-center gap-3">
+      <div id="sidebar-logo-slot" class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-600 border border-green-400/30 flex items-center justify-center overflow-hidden shrink-0 shadow-[0_0_15px_rgba(34,197,94,0.25)]">
+        <span class="text-slate-950 font-extrabold text-lg">PA</span>
+      </div>
+      <div class="min-w-0">
+        <h1 id="sidebar-academy-name" class="text-base font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-emerald-400 to-cyan-300 leading-tight truncate">Pickleball Academy</h1>
+        <p class="text-[11px] font-semibold text-slate-400 mt-0.5 tracking-wider uppercase">Academy Manager</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1.5 overflow-x-auto flex md:flex-col">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active w-full text-left px-4 py-2.5 rounded-xl text-sm transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-950 shrink-0"></span>
+        Dashboard
+      </button>
+      <button onclick="switchTab('students')" id="nav-students" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Data Siswa
+      </button>
+      <button onclick="switchTab('coaches')" id="nav-coaches" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Coach & Asisten
+      </button>
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Jadwal Latihan
+      </button>
+      <button onclick="switchTab('attendance')" id="nav-attendance" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Absensi Harian
+      </button>
+      <button onclick="switchTab('evaluation')" id="nav-evaluation" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Evaluasi Skill
+      </button>
+      <button onclick="switchTab('report')" id="nav-report" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Grafik & Raport
+      </button>
+      <button onclick="switchTab('payments')" id="nav-payments" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-green-400 hover:bg-slate-800/50 transition whitespace-nowrap flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+        Iuran & Keuangan
+      </button>
+    </nav>
+
+    <!-- Identitas & Logo Akademi -->
+    <div class="p-4 border-t border-slate-800/70 space-y-3 bg-slate-900/40">
+      <div>
+        <label for="academy-name-input" class="block text-[10px] uppercase tracking-wider text-green-400/90 font-bold mb-1.5">
+          Nama Akademi / Klub
+        </label>
+        <input
+          type="text"
+          id="academy-name-input"
+          placeholder="Nama Akademi / Klub"
+          oninput="updateAcademyName(this.value)"
+          class="w-full bg-slate-950 border border-slate-800 focus:border-green-400 focus:ring-1 focus:ring-green-400/50 focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 transition"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] uppercase tracking-wider text-green-400/90 font-bold">Logo Akademi</p>
+          <button type="button" id="remove-logo-btn" onclick="removeAcademyLogo()" class="hidden text-[10px] text-red-400 hover:text-red-300 font-bold hover:underline">
+            Hapus Logo
+          </button>
+        </div>
+        <div class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-2">
+          <div id="logo-box-preview" class="w-10 h-10 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+            <span class="text-[9px] text-slate-500 font-bold">LOGO</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <button type="button" onclick="triggerLogoUpload()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs py-1.5 px-2 rounded-lg transition truncate">
+              Upload Logo
+            </button>
+            <p id="logo-status-text" class="text-[9px] text-slate-500 mt-1 truncate">PNG / JPG / WEBP</p>
+          </div>
+        </div>
+        <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoFileChange(event)" class="hidden" />
+      </div>
+    </div>
+
+    <!-- Backup & Restore JSON -->
+    <div class="p-4 border-t border-slate-800/70 space-y-2 bg-slate-900/50">
+      <p class="text-[10px] uppercase tracking-wider text-green-400/90 font-bold">Backup & Restore JSON</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportJsonBackup()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold py-2 px-2.5 rounded-xl border border-slate-800 transition">
+          Ekspor
+        </button>
+        <button onclick="triggerJsonImport()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold py-2 px-2.5 rounded-xl border border-slate-800 transition">
+          Impor
+        </button>
+      </div>
+      <input type="file" id="json-import-input" accept=".json,application/json" onchange="importJsonBackup(event)" class="hidden" />
+      <p class="text-[10px] text-slate-500 italic">Auto-save browser lokal.</p>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="no-print flex-1 p-6 md:p-8 overflow-y-auto">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-4">
+        <div id="header-logo-slot" class="hidden w-14 h-14 rounded-2xl bg-slate-900 border border-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.15)] items-center justify-center overflow-hidden shrink-0"></div>
+        <div>
+          <h2 id="page-title" class="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-green-300">Dashboard</h2>
+          <p id="page-subtitle" class="text-sm text-slate-400 mt-1 font-medium">Ringkasan aktivitas dan statistik akademi Anda.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-xs sm:text-sm text-green-400 font-bold bg-[#111827]/80 px-4 py-2.5 rounded-xl border border-green-500/20 shadow-[0_0_12px_rgba(34,197,94,0.1)]" id="current-date"></div>
+      </div>
+    </div>
+
+    <!-- 1. DASHBOARD -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+          <div class="absolute top-0 left-0 w-1 h-full bg-green-500"></div>
+          <p class="text-xs font-bold text-green-400 uppercase tracking-wider">Total Siswa Aktif</p>
+          <p id="stat-students" class="text-4xl font-extrabold text-white mt-2 tracking-tight">0</p>
+        </div>
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+          <div class="absolute top-0 left-0 w-1 h-full bg-cyan-500"></div>
+          <p class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Sesi Terjadwal</p>
+          <p id="stat-sessions" class="text-4xl font-extrabold text-white mt-2 tracking-tight">0</p>
+        </div>
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+          <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
+          <p class="text-xs font-bold text-amber-400 uppercase tracking-wider">Kehadiran Hari Ini</p>
+          <p id="stat-attendance" class="text-4xl font-extrabold text-amber-400 mt-2 tracking-tight">0 / 0</p>
+        </div>
+        <div class="glass-card-glow p-5 rounded-2xl relative overflow-hidden group">
+          <div class="absolute top-0 left-0 w-1 h-full bg-emerald-400"></div>
+          <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Total Pemasukan</p>
+          <p id="stat-revenue" class="text-3xl font-extrabold text-green-400 mt-2 tracking-tight">Rp 0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-lg text-white mb-4 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-green-400"></span> Jadwal Latihan Terdekat
+          </h3>
+          <div id="dashboard-schedule-list" class="space-y-3 text-sm"></div>
+        </div>
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-lg text-white mb-4 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Siswa Baru Terdaftar
+          </h3>
+          <div id="dashboard-student-list" class="space-y-3 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DATA SISWA -->
+    <section id="tab-students" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-slate-800/60 pb-4">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h3 id="student-form-title" class="font-extrabold text-lg text-white">Tambah Siswa Baru</h3>
+            <span id="student-edit-badge" class="hidden text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2.5 py-1 rounded-full uppercase tracking-wider">Mode Edit Data Siswa</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportStudentsExcel()" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              Export Excel
+            </button>
+            <button type="button" onclick="triggerStudentsExcelImport()" class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              Import Excel
+            </button>
+            <input type="file" id="excel-student-import-input" accept=".xlsx,.xls,.csv" onchange="importStudentsExcel(event)" class="hidden" />
+          </div>
+        </div>
+
+        <form id="student-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <input type="hidden" id="stu-edit-id" value="" />
+
+          <div>
+            <label for="stu-name" class="block text-xs font-bold text-slate-400 mb-1.5">Nama Lengkap</label>
+            <input type="text" id="stu-name" placeholder="Nama Lengkap" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400/50 transition" />
+          </div>
+          <div>
+            <label for="stu-birthdate" class="block text-xs font-bold text-slate-400 mb-1.5">Tanggal Lahir</label>
+            <input type="date" id="stu-birthdate" onchange="updateCalculatedAge()" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400/50 transition" />
+          </div>
+          <div>
+            <label for="stu-age" class="block text-xs font-bold text-slate-400 mb-1.5">Usia (Otomatis)</label>
+            <input type="number" id="stu-age" placeholder="Otomatis" readonly required class="w-full bg-slate-900 border border-slate-800 text-green-400 font-bold rounded-xl px-3 py-2 text-sm cursor-not-allowed" />
+          </div>
+          <div>
+            <label for="stu-level" class="block text-xs font-bold text-slate-400 mb-1.5">Level Kemampuan</label>
+            <select id="stu-level" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400/50 transition">
+              <option value="Pemula">Pemula (2.0 - 2.5)</option>
+              <option value="Menengah">Menengah (3.0 - 3.5)</option>
+              <option value="Lanjutan">Lanjutan (4.0+)</option>
+            </select>
+          </div>
+          <div>
+            <label for="stu-phone" class="block text-xs font-bold text-slate-400 mb-1.5">Nomor WhatsApp</label>
+            <input type="text" id="stu-phone" placeholder="08xxxxxxxxxx" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400/50 transition" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label for="stu-address" class="block text-xs font-bold text-slate-400 mb-1.5">Alamat Lengkap</label>
+            <input type="text" id="stu-address" placeholder="Jl. / Desa / Kecamatan / Kota" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400/50 transition" />
+          </div>
+
+          <!-- Pilihan Jadwal Latihan -->
+          <div class="sm:col-span-2 lg:col-span-4 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-extrabold text-green-400">Pilihan Jadwal Latihan Siswa</p>
+                <p class="text-[11px] text-slate-400">Pilih jadwal latihan yang tersedia dari menu Jadwal Latihan.</p>
+              </div>
+              <button type="button" onclick="switchTab('schedule')" class="text-xs font-bold text-green-400 hover:text-green-300 hover:underline self-start sm:self-auto">
+                + Kelola Jadwal Latihan
+              </button>
+            </div>
+            <div id="stu-schedule-options" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            <div>
+              <label for="stu-custom-schedule" class="block text-[11px] font-bold text-slate-400 mb-1">Catatan / Jadwal Tambahan (Opsional)</label>
+              <input type="text" id="stu-custom-schedule" placeholder="Contoh: Khusus kelas privat Kamis sore" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-green-400 transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="stu-id-type" class="block text-xs font-bold text-slate-400 mb-1.5">Jenis Identitas</label>
+            <select id="stu-id-type" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              <option value="KTP">KTP</option>
+              <option value="KIA">KIA (Kartu Identitas Anak)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1 lg:col-span-2">
+            <label for="stu-id-file" class="block text-xs font-bold text-slate-400 mb-1.5">Upload Foto KTP / KIA</label>
+            <input type="file" id="stu-id-file" accept="image/*" onchange="handleStudentIdFileChange(event)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-green-500/20 file:text-green-300 hover:file:bg-green-500/30 text-slate-400" />
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="stu-id-preview-box" class="hidden items-center gap-2.5 p-2 rounded-xl border border-slate-800 bg-slate-900 w-full">
+              <img id="stu-id-preview-img" src="" alt="Preview KTP/KIA" class="h-11 w-16 object-cover rounded border border-slate-700 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <p id="stu-id-preview-label" class="text-[11px] font-bold text-slate-300 truncate">KTP / KIA</p>
+                <button type="button" onclick="clearStudentIdDraft()" class="text-[11px] text-red-400 hover:underline">Hapus file</button>
+              </div>
+            </div>
+            <p id="stu-id-placeholder-note" class="text-xs text-slate-500">Opsional (JPG/PNG/WEBP).</p>
+          </div>
+
+          <div>
+            <label for="stu-fee-type" class="block text-xs font-bold text-slate-400 mb-1.5">Jenis Iuran</label>
+            <select id="stu-fee-type" onchange="handleStudentFeeTypeChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              <option value="monthly">Perbulan</option>
+              <option value="session">Per Pertemuan</option>
+              <option value="both">Perbulan & Per Pertemuan</option>
+            </select>
+          </div>
+          <div id="stu-monthly-fee-wrap">
+            <label for="stu-monthly-fee" class="block text-xs font-bold text-slate-400 mb-1.5">Nominal Iuran Perbulan (Rp)</label>
+            <input type="number" id="stu-monthly-fee" placeholder="Contoh: 250000" min="0" step="1000" value="250000" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div id="stu-session-fee-wrap" class="hidden">
+            <label for="stu-session-fee" class="block text-xs font-bold text-slate-400 mb-1.5">Nominal Iuran Per Pertemuan (Rp)</label>
+            <input type="number" id="stu-session-fee" placeholder="Contoh: 50000" min="0" step="1000" value="50000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="submit" id="stu-submit-btn" class="flex-1 btn-neon-green py-2.5 px-4 rounded-xl text-sm transition">
+              Simpan Data Siswa
+            </button>
+            <button type="button" id="stu-cancel-btn" onclick="cancelEditStudent()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-3.5 rounded-xl text-sm transition">
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Filter Pencarian Nama, Level, dan Jadwal Latihan -->
+      <div class="glass-card p-4 sm:p-5 rounded-2xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/40 pb-2">
+          <div class="flex items-center gap-2">
+            <h4 class="text-sm font-extrabold text-white">Filter & Pencarian Data Siswa</h4>
+            <span id="student-filter-count" class="text-[11px] font-bold bg-green-500/20 text-green-300 border border-green-500/20 px-2.5 py-0.5 rounded-full">0 siswa</span>
+          </div>
+          <button type="button" onclick="resetStudentFilters()" class="text-xs font-bold text-green-400 hover:text-green-300 self-start sm:self-auto">
+            Reset Filter
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label for="filter-stu-name" class="block text-xs font-bold text-slate-400 mb-1">Cari Nama Siswa</label>
+            <input
+              type="search"
+              id="filter-stu-name"
+              placeholder="Ketik nama siswa..."
+              oninput="renderStudents()"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition"
+            />
+          </div>
+          <div>
+            <label for="filter-stu-level" class="block text-xs font-bold text-slate-400 mb-1">Filter Level</label>
+            <select
+              id="filter-stu-level"
+              onchange="renderStudents()"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition"
+            >
+              <option value="">Semua Level</option>
+              <option value="Pemula">Pemula</option>
+              <option value="Menengah">Menengah</option>
+              <option value="Lanjutan">Lanjutan</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-stu-schedule" class="block text-xs font-bold text-slate-400 mb-1">Filter Jadwal Latihan</label>
+            <select
+              id="filter-stu-schedule"
+              onchange="renderStudents()"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition"
+            >
+              <option value="">Semua Jadwal</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+            <tr>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Nama</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Tgl Lahir / Usia</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Level</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Jadwal Latihan</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Alamat & WA</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">KTP / KIA</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Iuran</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="student-table-body" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2B. COACH & ASISTEN -->
+    <section id="tab-coaches" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl">
+        <div class="flex items-center justify-between mb-5 border-b border-slate-800/60 pb-4">
+          <h3 id="coach-form-title" class="font-extrabold text-lg text-white">Tambah Coach / Asisten</h3>
+          <span id="coach-edit-badge" class="hidden text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2.5 py-1 rounded-full uppercase tracking-wider">Mode Edit Coach</span>
+        </div>
+        <form id="coach-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <input type="hidden" id="coach-edit-id" value="" />
+
+          <div>
+            <label for="coach-name" class="block text-xs font-bold text-slate-400 mb-1.5">Nama Lengkap</label>
+            <input type="text" id="coach-name" placeholder="Contoh: Coach Andi Wijaya" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="coach-role" class="block text-xs font-bold text-slate-400 mb-1.5">Peran</label>
+            <select id="coach-role" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              <option value="Head Coach">Head Coach</option>
+              <option value="Coach" selected>Coach</option>
+              <option value="Asisten Coach">Asisten Coach</option>
+            </select>
+          </div>
+          <div>
+            <label for="coach-specialty" class="block text-xs font-bold text-slate-400 mb-1.5">Spesialisasi / Fokus</label>
+            <input type="text" id="coach-specialty" placeholder="Contoh: Third-Shot Drop" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="coach-phone" class="block text-xs font-bold text-slate-400 mb-1.5">Nomor WhatsApp</label>
+            <input type="text" id="coach-phone" placeholder="08xxxxxxxxxx" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="coach-status" class="block text-xs font-bold text-slate-400 mb-1.5">Status</label>
+            <select id="coach-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              <option value="Aktif" selected>Aktif</option>
+              <option value="Cuti">Cuti</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-5 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-extrabold text-green-400">Tanda Tangan Elektronik Coach (Opsional)</p>
+                <p class="text-[11px] text-slate-400">Gambar tanda tangan di bawah agar muncul pada raport siswa.</p>
+              </div>
+              <button type="button" onclick="clearCoachFormSignature()" class="text-xs font-bold text-red-400 hover:text-red-300 hover:underline">
+                Hapus TTD
+              </button>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden max-w-md">
+              <canvas id="coach-sig-canvas" width="420" height="120" class="w-full h-28 touch-none block cursor-crosshair bg-white"></canvas>
+            </div>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-5 flex items-center gap-2 pt-1">
+            <button type="submit" id="coach-submit-btn" class="btn-neon-green py-2 px-5 rounded-xl text-sm transition">
+              Simpan Coach / Asisten
+            </button>
+            <button type="button" id="coach-cancel-btn" onclick="cancelEditCoach()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-4 rounded-xl text-sm transition">
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+            <tr>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Nama</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Peran</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Spesialisasi</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">WhatsApp</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">TTD</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Status</th>
+              <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="coach-table-body" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. JADWAL LATIHAN -->
+    <section id="tab-schedule" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl">
+        <h3 class="font-extrabold text-lg text-white mb-4">Buat Jadwal Latihan</h3>
+        <form id="schedule-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <select id="sch-day" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+            <option>Senin</option>
+            <option>Selasa</option>
+            <option>Rabu</option>
+            <option>Kamis</option>
+            <option>Jumat</option>
+            <option>Sabtu</option>
+            <option>Minggu</option>
+          </select>
+          <input type="time" id="sch-time" required class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          <input type="text" id="sch-court" placeholder="Lapangan (misal: Court 1)" required class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          <input type="text" id="sch-focus" placeholder="Fokus Materi (misal: Third-Shot Drop)" required class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          <button type="submit" class="sm:col-span-2 lg:col-span-4 btn-neon-green py-2.5 rounded-xl text-sm transition">
+            Tambahkan ke Jadwal
+          </button>
+        </form>
+      </div>
+
+      <div id="schedule-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 4. ABSENSI HARIAN -->
+    <section id="tab-attendance" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 border-b border-slate-800/60 pb-4">
+          <div>
+            <h3 class="font-extrabold text-lg text-white">Catat Absensi Harian</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Pilih tanggal sesi lalu tandai kehadiran setiap siswa.</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <label for="att-date" class="text-xs font-bold text-slate-300">Tanggal:</label>
+            <input type="date" id="att-date" onchange="renderAttendance()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+              <tr>
+                <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Nama Siswa</th>
+                <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Level</th>
+                <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider">Status Kehadiran</th>
+                <th class="px-5 py-3.5 font-bold uppercase text-xs tracking-wider text-right">Tandai</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-table-body" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card p-6 rounded-2xl">
+        <h3 class="font-bold text-lg text-white mb-4">Rekap Kehadiran Total per Siswa</h3>
+        <div id="attendance-summary-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- 5. EVALUASI SKILL -->
+    <section id="tab-evaluation" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5 border-b border-slate-800/60 pb-4">
+          <div>
+            <h3 id="eval-form-title" class="font-extrabold text-lg text-white">Evaluasi Perkembangan Siswa (13 Kategori, Skala 1–10)</h3>
+            <p class="text-xs text-slate-400 mt-1">Isi kategori yang dinilai—kolom yang dikosongkan tidak wajib diisi.</p>
+          </div>
+          <button onclick="printEvaluationReport()" class="btn-neon-cyan text-xs py-2 px-4 rounded-xl transition self-start sm:self-auto shrink-0">
+            Cetak Laporan Evaluasi PDF
+          </button>
+        </div>
+        <form id="eval-form" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <input type="hidden" id="eval-edit-id" value="" />
+
+          <div class="sm:col-span-1 md:col-span-2 lg:col-span-3">
+            <label for="eval-student" class="block text-xs font-bold text-slate-400 mb-1.5">Pilih Siswa</label>
+            <select id="eval-student" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              <option value="">-- Pilih Siswa --</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1 md:col-span-1 lg:col-span-2">
+            <label for="eval-date" class="block text-xs font-bold text-slate-400 mb-1.5">Tanggal Evaluasi</label>
+            <input type="date" id="eval-date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+
+          <div>
+            <label for="eval-serve" class="block text-xs font-bold text-slate-400 mb-1.5">Serve</label>
+            <input type="number" id="eval-serve" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-forehand" class="block text-xs font-bold text-slate-400 mb-1.5">Forehand</label>
+            <input type="number" id="eval-forehand" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-backhand" class="block text-xs font-bold text-slate-400 mb-1.5">Backhand</label>
+            <input type="number" id="eval-backhand" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-volley" class="block text-xs font-bold text-slate-400 mb-1.5">Volley</label>
+            <input type="number" id="eval-volley" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-drop" class="block text-xs font-bold text-slate-400 mb-1.5">Drop</label>
+            <input type="number" id="eval-drop" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-dink" class="block text-xs font-bold text-slate-400 mb-1.5">Dink</label>
+            <input type="number" id="eval-dink" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-drive" class="block text-xs font-bold text-slate-400 mb-1.5">Drive</label>
+            <input type="number" id="eval-drive" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-lob" class="block text-xs font-bold text-slate-400 mb-1.5">Lob</label>
+            <input type="number" id="eval-lob" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-smash" class="block text-xs font-bold text-slate-400 mb-1.5">Smash</label>
+            <input type="number" id="eval-smash" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-footwork" class="block text-xs font-bold text-slate-400 mb-1.5">Footwork</label>
+            <input type="number" id="eval-footwork" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-stamina" class="block text-xs font-bold text-slate-400 mb-1.5">Fisik/Stamina</label>
+            <input type="number" id="eval-stamina" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-discipline" class="block text-xs font-bold text-slate-400 mb-1.5">Disiplin</label>
+            <input type="number" id="eval-discipline" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div>
+            <label for="eval-teamwork" class="block text-xs font-bold text-slate-400 mb-1.5">Kerjasama</label>
+            <input type="number" id="eval-teamwork" placeholder="1-10" min="1" max="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label for="eval-note" class="block text-xs font-bold text-slate-400 mb-1.5">Catatan Pelatih</label>
+            <input type="text" id="eval-note" placeholder="Rekomendasi latihan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition" />
+          </div>
+
+          <div class="sm:col-span-2 md:col-span-3 lg:col-span-5 flex flex-wrap items-center gap-2 pt-1">
+            <button type="submit" id="eval-submit-btn" class="flex-1 btn-neon-green py-2 px-4 rounded-xl text-sm transition">
+              Simpan Evaluasi
+            </button>
+            <button type="button" id="eval-cancel-btn" onclick="cancelEditEvaluation()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-4 rounded-xl text-sm transition">
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+            <tr>
+              <th class="px-4 py-3.5 font-bold text-xs uppercase tracking-wider">Tanggal</th>
+              <th class="px-4 py-3.5 font-bold text-xs uppercase tracking-wider">Nama Siswa</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Serve</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Forehand</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Backhand</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Volley</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Drop</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Dink</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Drive</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Lob</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Smash</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Footwork</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center whitespace-nowrap">Fisik</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Disiplin</th>
+              <th class="px-2.5 py-3.5 font-bold text-xs text-center">Kerjasama</th>
+              <th class="px-3 py-3.5 font-bold text-xs text-center">Rata-rata</th>
+              <th class="px-4 py-3.5 font-bold text-xs uppercase tracking-wider">Catatan</th>
+              <th class="px-4 py-3.5 font-bold text-xs uppercase tracking-wider text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="eval-table-body" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. GRAFIK & RAPORT SISWA -->
+    <section id="tab-report" class="tab-content hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 flex-1">
+            <div class="flex items-center gap-2">
+              <label for="report-student-select" class="text-xs font-bold text-slate-400 whitespace-nowrap">Siswa:</label>
+              <select id="report-student-select" onchange="onReportStudentChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="report-eval-select" class="text-xs font-bold text-slate-400 whitespace-nowrap">Tanggal:</label>
+              <select id="report-eval-select" onchange="renderStudentReport()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <label for="report-coach-select" class="text-xs font-bold text-slate-400 whitespace-nowrap">Coach TTD:</label>
+                <select id="report-coach-select" onchange="onReportCoachSelectChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+                </select>
+              </div>
+              <div id="report-coach-custom-wrap" class="hidden">
+                <input
+                  type="text"
+                  id="report-coach-custom"
+                  placeholder="Ketik nama coach..."
+                  oninput="renderStudentReport()"
+                  class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-green-400 transition"
+                />
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <label for="report-place-select" class="text-xs font-bold text-slate-400 whitespace-nowrap">Tempat:</label>
+                <select id="report-place-select" onchange="onReportPlaceSelectChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-green-400 transition">
+                  <option value="Pagatan, Tanah Bumbu">Pagatan, Tanah Bumbu</option>
+                  <option value="Batulicin, Tanah Bumbu">Batulicin, Tanah Bumbu</option>
+                  <option value="Kusan Hilir, Tanah Bumbu">Kusan Hilir, Tanah Bumbu</option>
+                  <option value="Banjarmasin">Banjarmasin</option>
+                  <option value="__custom__">Lainnya...</option>
+                </select>
+              </div>
+              <div id="report-place-custom-wrap" class="hidden">
+                <input
+                  type="text"
+                  id="report-place-custom"
+                  placeholder="Ketik tempat cetak..."
+                  oninput="onReportPlaceCustomInput()"
+                  class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-green-400 transition"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setChartType('radar')" id="btn-chart-radar" class="px-3.5 py-2 rounded-xl text-xs font-bold btn-neon-green transition">
+              Radar
+            </button>
+            <button onclick="setChartType('bar')" id="btn-chart-bar" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+              Bar
+            </button>
+            <button onclick="downloadStudentReportHtml()" class="px-4 py-2 rounded-xl text-xs font-bold btn-neon-cyan transition">
+              Download Raport
+            </button>
+            <button onclick="printStudentReportCard()" class="px-4 py-2 rounded-xl text-xs font-bold btn-neon-green transition">
+              Cetak Raport PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Tanda Tangan Elektronik Coach -->
+        <div class="pt-4 border-t border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <p class="text-xs font-bold text-slate-300">Tanda Tangan Elektronik Coach</p>
+            <p class="text-[11px] text-slate-400">Tanda tangani di kotak berikut untuk disertakan pada raport siswa.</p>
+            <div class="flex items-center gap-3 pt-1">
+              <button type="button" onclick="clearReportSignatureCanvas()" class="text-xs font-bold text-red-400 hover:text-red-300 hover:underline">
+                Bersihkan TTD
+              </button>
+              <span id="report-sig-status" class="text-[11px] text-slate-400">Belum ada TTD</span>
+            </div>
+          </div>
+          <div class="bg-white border border-slate-800 rounded-xl overflow-hidden w-full md:w-80 shrink-0 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
+            <canvas id="report-sig-canvas" width="320" height="105" class="w-full h-24 touch-none block cursor-crosshair bg-white"></canvas>
+          </div>
+        </div>
+
+        <!-- Baris Cetak & Download Raport Bulanan -->
+        <div class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="monthly-report-month" class="text-xs font-bold text-slate-300">Raport Bulanan:</label>
+            <input type="month" id="monthly-report-month" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-green-400 transition" />
+            <span class="text-xs text-slate-400 font-medium">Rekap bulanan siswa & grafik 13 skill</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="downloadMonthlyReportHtml()" class="px-4 py-2 rounded-xl text-xs font-bold btn-neon-cyan transition">
+              Download Bulanan
+            </button>
+            <button onclick="printMonthlyReport()" class="px-4 py-2 rounded-xl text-xs font-bold btn-neon-green transition">
+              Cetak Raport Bulanan PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="student-report-content" class="space-y-6"></div>
+    </section>
+
+    <!-- 7. IURAN & KEUANGAN -->
+    <section id="tab-payments" class="tab-content hidden space-y-6">
+      <div class="glass-card-glow p-6 rounded-2xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-slate-800/60 pb-4">
+          <div>
+            <h3 class="font-extrabold text-xl text-transparent bg-clip-text bg-gradient-to-r from-white to-green-300">Status Iuran Siswa (Perbulan / Per Pertemuan)</h3>
+            <span class="text-xs text-slate-400">Pengaturan jenis & nominal iuran berada di menu Data Siswa</span>
+          </div>
+          <button type="button" onclick="printFinancialSummary()" class="btn-neon-green py-2.5 px-5 rounded-xl text-sm transition self-start sm:self-auto shrink-0 flex items-center gap-2 shadow-[0_0_20px_rgba(34,197,94,0.4)]">
+            <span>Cetak Rekap Keuangan</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+              <tr>
+                <th class="px-5 py-4 font-bold uppercase text-xs tracking-wider">Nama Siswa</th>
+                <th class="px-5 py-4 font-bold uppercase text-xs tracking-wider">Jenis Iuran</th>
+                <th class="px-5 py-4 font-bold uppercase text-xs tracking-wider">Rincian Nominal</th>
+                <th class="px-5 py-4 font-bold uppercase text-xs tracking-wider">Status Pembayaran</th>
+                <th class="px-5 py-4 font-bold uppercase text-xs tracking-wider text-right">Ubah Status</th>
+              </tr>
+            </thead>
+            <tbody id="payment-table-body" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Preview Foto KTP / KIA -->
+  <div id="id-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4" onclick="closeIdModal(event)">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-5 space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h4 id="id-modal-title" class="font-extrabold text-white text-sm">Dokumen Identitas</h4>
+          <p id="id-modal-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeIdModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2">×</button>
+      </div>
+      <div class="bg-slate-950/80 rounded-xl p-2 flex items-center justify-center max-h-[65vh] overflow-auto border border-slate-800">
+        <img id="id-modal-img" src="" alt="Dokumen KTP/KIA" class="max-w-full max-h-[58vh] object-contain rounded-lg" />
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeIdModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontainer Cetak PDF -->
+  <div id="print-area"></div>
+
+  <script>
+    const DEFAULT_ACADEMY_NAME = 'Pickleball Academy';
+    const DEFAULT_MONTHLY_FEE = 250000;
+    const DEFAULT_SESSION_FEE = 50000;
+    const DEFAULT_PRINT_PLACE = 'Pagatan, Tanah Bumbu';
+    const todayISO = new Date().toISOString().split('T')[0];
+    const currentMonthISO = todayISO.slice(0, 7);
+
+    const SKILL_ITEMS = [
+      { key: 'serve', label: 'Serve' },
+      { key: 'forehand', label: 'Forehand' },
+      { key: 'backhand', label: 'Backhand' },
+      { key: 'volley', label: 'Volley' },
+      { key: 'drop', label: 'Drop' },
+      { key: 'dink', label: 'Dink' },
+      { key: 'drive', label: 'Drive' },
+      { key: 'lob', label: 'Lob' },
+      { key: 'smash', label: 'Smash' },
+      { key: 'footwork', label: 'Footwork' },
+      { key: 'stamina', label: 'Fisik/Ketahanan' },
+      { key: 'discipline', label: 'Disiplin' },
+      { key: 'teamwork', label: 'Kerjasama' }
+    ];
+
+    const defaultData = {
+      academyName: DEFAULT_ACADEMY_NAME,
+      logo: "",
+      logoName: "",
+      reportSignature: "",
+      reportPrintPlace: DEFAULT_PRINT_PLACE,
+      coaches: [
+        {
+          id: 1,
+          name: "Coach Andi Wijaya",
+          role: "Head Coach",
+          specialty: "Strategi Pertandingan & Third-Shot Drop",
+          phone: "08125550111",
+          status: "Aktif",
+          signature: ""
+        },
+        {
+          id: 2,
+          name: "Asisten Rina Kusuma",
+          role: "Asisten Coach",
+          specialty: "Footwork, Dinking & Pembinaan Pemula",
+          phone: "08125550222",
+          status: "Aktif",
+          signature: ""
+        }
+      ],
+      students: [
+        {
+          id: 1,
+          name: "Budi Santoso",
+          birthDate: "2010-05-12",
+          age: 16,
+          level: "Pemula",
+          phone: "081234567890",
+          address: "Jl. Merdeka No. 12, Pagatan, Tanah Bumbu",
+          scheduleIds: [1],
+          customSchedule: "",
+          idType: "KIA",
+          idImage: "",
+          feeType: "monthly",
+          monthlyFee: 250000,
+          sessionFee: 50000,
+          paidMonthly: true,
+          paidSession: false
+        },
+        {
+          id: 2,
+          name: "Siti Rahma",
+          birthDate: "2004-09-20",
+          age: 22,
+          level: "Menengah",
+          phone: "081298765432",
+          address: "Jl. Raya Batulicin No. 45, Tanah Bumbu",
+          scheduleIds: [2],
+          customSchedule: "",
+          idType: "KTP",
+          idImage: "",
+          feeType: "session",
+          monthlyFee: 300000,
+          sessionFee: 60000,
+          paidMonthly: false,
+          paidSession: true
+        }
+      ],
+      schedules: [
+        { id: 1, day: "Selasa", time: "16:00", court: "Lapangan 1", focus: "Underhand Serve & Return" },
+        { id: 2, day: "Sabtu", time: "07:30", court: "Lapangan Utama", focus: "Dinking & Third-Shot Drop" }
+      ],
+      attendance: {
+        [todayISO]: { 1: "Hadir", 2: "Izin" }
+      },
+      evaluations: [
+        {
+          id: 1,
+          date: todayISO,
+          studentName: "Budi Santoso",
+          serve: 7,
+          forehand: 7,
+          backhand: 6,
+          volley: 7,
+          drop: 6,
+          dink: 7,
+          drive: 8,
+          lob: 6,
+          smash: 7,
+          footwork: 8,
+          stamina: 7,
+          discipline: 8,
+          teamwork: 8,
+          note: "Disiplin dan kerjasama tim bagus; perhalus kontrol drop shot di area NVZ."
+        },
+        {
+          id: 2,
+          date: `${currentMonthISO}-03`,
+          studentName: "Budi Santoso",
+          serve: 6,
+          forehand: 6,
+          backhand: 5,
+          volley: 6,
+          drop: 5,
+          dink: 6,
+          drive: 7,
+          lob: 5,
+          smash: 6,
+          footwork: 7,
+          stamina: 6,
+          discipline: 7,
+          teamwork: 7,
+          note: "Evaluasi awal bulan: fokus konsistensi servis dan footwork ke net."
+        },
+        {
+          id: 3,
+          date: todayISO,
+          studentName: "Siti Rahma",
+          serve: 8,
+          forehand: 8,
+          backhand: 7,
+          volley: 8,
+          drop: 8,
+          dink: 8,
+          drive: 7,
+          lob: 7,
+          smash: 7,
+          footwork: 8,
+          stamina: 8,
+          discipline: 9,
+          teamwork: 9,
+          note: "Permainan dink dan drop shot konsisten; pertahankan akurasi penempatan bola."
+        }
+      ]
+    };
+
+    function parseOptionalSkillScore(rawVal) {
+      if (rawVal === '' || rawVal === null || rawVal === undefined) return null;
+      const num = Number(rawVal);
+      if (Number.isNaN(num)) return null;
+      return Math.min(10, Math.max(1, Math.round(num)));
+    }
+
+    function normalizeEvaluations(list) {
+      return (list || []).map(ev => {
+        const normalized = {
+          ...ev,
+          date: ev.date || todayISO,
+          note: ev.note || '-'
+        };
+        SKILL_ITEMS.forEach(item => {
+          normalized[item.key] = parseOptionalSkillScore(ev[item.key]);
+        });
+        return normalized;
+      });
+    }
+
+    function normalizeCoaches(list) {
+      return (list || []).map((c, idx) => ({
+        id: c.id ?? (Date.now() + idx),
+        name: c.name || 'Coach',
+        role: c.role || 'Coach',
+        specialty: c.specialty || '-',
+        phone: c.phone || '-',
+        status: c.status || 'Aktif',
+        signature: c.signature || ''
+      }));
+    }
+
+    function getFilledSkillScores(ev) {
+      if (!ev) return [];
+      return SKILL_ITEMS
+        .map(item => parseOptionalSkillScore(ev[item.key]))
+        .filter(val => val !== null);
+    }
+
+    function getSkillAverage(ev) {
+      const filled = getFilledSkillScores(ev);
+      if (!filled.length) return '-';
+      const total = filled.reduce((sum, val) => sum + val, 0);
+      return (total / filled.length).toFixed(1);
+    }
+
+    function getAcademyName() {
+      const name = (state && state.academyName || '').trim();
+      return name || DEFAULT_ACADEMY_NAME;
+    }
+
+    function getAcademyInitials(name) {
+      const words = (name || DEFAULT_ACADEMY_NAME).trim().split(/\s+/).filter(Boolean);
+      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+      return (words[0][0] + words[1][0]).toUpperCase();
+    }
+
+    function getPrintDateIndo() {
+      return new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function getSelectedPrintPlace() {
+      const selectEl = document.getElementById('report-place-select');
+      const customEl = document.getElementById('report-place-custom');
+      if (!selectEl) return state.reportPrintPlace || DEFAULT_PRINT_PLACE;
+      if (selectEl.value === '__custom__') {
+        const customVal = (customEl?.value || '').trim();
+        return customVal || state.reportPrintPlace || DEFAULT_PRINT_PLACE;
+      }
+      return selectEl.value || state.reportPrintPlace || DEFAULT_PRINT_PLACE;
+    }
+
+    function syncReportPlaceUI() {
+      const selectEl = document.getElementById('report-place-select');
+      const customWrap = document.getElementById('report-place-custom-wrap');
+      const customEl = document.getElementById('report-place-custom');
+      if (!selectEl || !customWrap || !customEl) return;
+
+      const savedPlace = state.reportPrintPlace || DEFAULT_PRINT_PLACE;
+      const presetValues = [...selectEl.options]
+        .map(o => o.value)
+        .filter(v => v && v !== '__custom__');
+
+      if (presetValues.includes(savedPlace)) {
+        selectEl.value = savedPlace;
+        customWrap.classList.add('hidden');
+      } else {
+        selectEl.value = '__custom__';
+        customWrap.classList.remove('hidden');
+        customEl.value = savedPlace;
+      }
+    }
+
+    function onReportPlaceSelectChange() {
+      const selectEl = document.getElementById('report-place-select');
+      const customWrap = document.getElementById('report-place-custom-wrap');
+      const customEl = document.getElementById('report-place-custom');
+      const isCustom = selectEl.value === '__custom__';
+      customWrap.classList.toggle('hidden', !isCustom);
+
+      if (isCustom) {
+        if (!customEl.value && state.reportPrintPlace) {
+          customEl.value = state.reportPrintPlace;
+        }
+        customEl.focus();
+      } else {
+        state.reportPrintPlace = selectEl.value || DEFAULT_PRINT_PLACE;
+        localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+      }
+      renderStudentReport();
+    }
+
+    function onReportPlaceCustomInput() {
+      const customVal = (document.getElementById('report-place-custom')?.value || '').trim();
+      state.reportPrintPlace = customVal || DEFAULT_PRINT_PLACE;
+      localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+      renderStudentReport();
+    }
+
+    function getFormattedPrintDateWithPlace() {
+      const place = getSelectedPrintPlace();
+      const dateIndo = getPrintDateIndo();
+      return place ? `${place}, ${dateIndo}` : dateIndo;
+    }
+
+    let academyNameSaveTimer = null;
+    function updateAcademyName(val) {
+      state.academyName = val;
+      document.getElementById('sidebar-academy-name').textContent = getAcademyName();
+      document.title = `${getAcademyName()} — Manager`;
+      if (!state.logo) {
+        document.getElementById('sidebar-logo-slot').innerHTML =
+          `<span class="text-slate-950 font-extrabold text-lg">${getAcademyInitials(getAcademyName())}</span>`;
+      }
+      clearTimeout(academyNameSaveTimer);
+      academyNameSaveTimer = setTimeout(() => {
+        localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+        if (!document.getElementById('tab-report').classList.contains('hidden')) {
+          renderStudentReport();
+        }
+      }, 250);
+    }
+
+    function renderAcademyIdentity() {
+      const academyName = getAcademyName();
+      const inputEl = document.getElementById('academy-name-input');
+      if (inputEl && document.activeElement !== inputEl) {
+        inputEl.value = state.academyName || '';
+      }
+      document.getElementById('sidebar-academy-name').textContent = academyName;
+      document.title = `${academyName} — Manager`;
+
+      const sidebarSlot = document.getElementById('sidebar-logo-slot');
+      const boxPreview = document.getElementById('logo-box-preview');
+      const headerSlot = document.getElementById('header-logo-slot');
+      const removeBtn = document.getElementById('remove-logo-btn');
+      const statusText = document.getElementById('logo-status-text');
+
+      if (state.logo) {
+        sidebarSlot.innerHTML = `<img src="${state.logo}" alt="Logo ${academyName}" class="w-full h-full object-contain p-0.5" />`;
+        boxPreview.innerHTML = `<img src="${state.logo}" alt="Preview Logo" class="w-full h-full object-contain p-0.5" />`;
+        headerSlot.innerHTML = `<img src="${state.logo}" alt="Logo ${academyName}" class="w-full h-full object-contain p-1" />`;
+        headerSlot.classList.remove('hidden');
+        headerSlot.classList.add('flex');
+        removeBtn.classList.remove('hidden');
+        statusText.textContent = state.logoName || 'Logo aktif';
+      } else {
+        sidebarSlot.innerHTML = `<span class="text-slate-950 font-extrabold text-lg">${getAcademyInitials(academyName)}</span>`;
+        boxPreview.innerHTML = `<span class="text-[10px] text-slate-400 font-semibold">LOGO</span>`;
+        headerSlot.innerHTML = '';
+        headerSlot.classList.add('hidden');
+        headerSlot.classList.remove('flex');
+        removeBtn.classList.add('hidden');
+        statusText.textContent = 'PNG / JPG / WEBP';
+      }
+    }
+
+    function triggerLogoUpload() {
+      document.getElementById('logo-file-input').click();
+    }
+
+    function handleLogoFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSize = 360;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            const ratio = Math.min(maxSize / w, maxSize / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const isPng = file.type === 'image/png';
+          state.logo = canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.88);
+          state.logoName = file.name;
+          saveData();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeAcademyLogo() {
+      state.logo = '';
+      state.logoName = '';
+      saveData();
+    }
+
+    function buildReportLogoHeaderHtml() {
+      const academyName = getAcademyName();
+      if (!state.logo) {
+        return `
+          <div style="margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:#15803d;text-transform:uppercase;letter-spacing:0.4px;">${academyName}</div>
+          </div>
+        `;
+      }
+      return `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <img src="${state.logo}" alt="Logo ${academyName}" style="height:44px;width:44px;object-fit:contain;border:1px solid #e2e8f0;border-radius:6px;padding:2px;background:#ffffff;" />
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#15803d;">${academyName}</div>
+            <div style="font-size:10px;color:#64748b;">Sistem Manajemen Pelatihan</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function calculateAgeFromBirthDate(birthDateStr) {
+      if (!birthDateStr) return 0;
+      const parts = birthDateStr.split('-');
+      if (parts.length !== 3) return 0;
+      const year = Number(parts[0]);
+      const month = Number(parts[1]) - 1;
+      const day = Number(parts[2]);
+      const birth = new Date(year, month, day);
+      if (Number.isNaN(birth.getTime())) return 0;
+
+      const now = new Date();
+      let age = now.getFullYear() - birth.getFullYear();
+      const monthDiff = now.getMonth() - birth.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
+        age--;
+      }
+      return Math.max(0, age);
+    }
+
+    function updateCalculatedAge() {
+      const birthInput = document.getElementById('stu-birthdate');
+      const ageInput = document.getElementById('stu-age');
+      ageInput.value = birthInput.value ? calculateAgeFromBirthDate(birthInput.value) : '';
+    }
+
+    let draftIdImage = '';
+    let draftIdName = '';
+
+    function handleStudentIdFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const maxH = 600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW || h > maxH) {
+            const ratio = Math.min(maxW / w, maxH / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          draftIdImage = canvas.toDataURL('image/jpeg', 0.82);
+          draftIdName = file.name;
+          renderStudentIdDraftPreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderStudentIdDraftPreview() {
+      const box = document.getElementById('stu-id-preview-box');
+      const img = document.getElementById('stu-id-preview-img');
+      const label = document.getElementById('stu-id-preview-label');
+      const note = document.getElementById('stu-id-placeholder-note');
+
+      if (draftIdImage) {
+        img.src = draftIdImage;
+        label.textContent = draftIdName || document.getElementById('stu-id-type').value;
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+        note.classList.add('hidden');
+      } else {
+        img.src = '';
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        note.classList.remove('hidden');
+      }
+    }
+
+    function clearStudentIdDraft() {
+      draftIdImage = '';
+      draftIdName = '';
+      document.getElementById('stu-id-file').value = '';
+      renderStudentIdDraftPreview();
+    }
+
+    function renderScheduleCheckboxOptions(selectedIds = []) {
+      const container = document.getElementById('stu-schedule-options');
+      const selectedSet = new Set((selectedIds || []).map(String));
+
+      if (!state.schedules || !state.schedules.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500 col-span-full">Belum ada jadwal latihan terdaftar.</p>';
+        return;
+      }
+
+      container.innerHTML = state.schedules.map(sch => {
+        const checked = selectedSet.has(String(sch.id)) ? 'checked' : '';
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-green-400 cursor-pointer transition">
+            <input type="checkbox" name="stu-schedule-cb" value="${sch.id}" ${checked} class="mt-0.5 rounded border-slate-700 text-green-500 focus:ring-green-400" />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white">${sch.day}, ${sch.time} • <span class="text-green-400">${sch.court}</span></p>
+              <p class="text-[10px] text-slate-400 truncate">${sch.focus}</p>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function getSelectedScheduleIdsFromForm() {
+      return [...document.querySelectorAll('input[name="stu-schedule-cb"]:checked')]
+        .map(cb => Number(cb.value));
+    }
+
+    function getStudentSchedulesSummary(stu) {
+      const ids = Array.isArray(stu.scheduleIds) ? stu.scheduleIds : [];
+      const matched = ids
+        .map(id => state.schedules.find(sch => String(sch.id) === String(id)))
+        .filter(Boolean)
+        .map(sch => `${sch.day} ${sch.time} (${sch.court})`);
+
+      if (stu.customSchedule && stu.customSchedule.trim()) {
+        matched.push(stu.customSchedule.trim());
+      }
+      return matched;
+    }
+
+    function populateStudentScheduleFilter() {
+      const selectEl = document.getElementById('filter-stu-schedule');
+      if (!selectEl) return;
+
+      const prevValue = selectEl.value;
+      const options = [
+        `<option value="">Semua Jadwal</option>`,
+        ...(state.schedules || []).map(sch =>
+          `<option value="sch:${sch.id}">${sch.day}, ${sch.time} (${sch.court})</option>`
+        ),
+        `<option value="__custom__">Jadwal Tambahan / Kustom</option>`,
+        `<option value="__none__">Belum Dijadwalkan</option>`
+      ];
+
+      selectEl.innerHTML = options.join('');
+      if (prevValue && [...selectEl.options].some(opt => opt.value === prevValue)) {
+        selectEl.value = prevValue;
+      } else {
+        selectEl.value = '';
+      }
+    }
+
+    function resetStudentFilters() {
+      document.getElementById('filter-stu-name').value = '';
+      document.getElementById('filter-stu-level').value = '';
+      document.getElementById('filter-stu-schedule').value = '';
+      renderStudents();
+    }
+
+    /* --- Export & Import Excel Data Siswa --- */
+    function exportStudentsExcel() {
+      if (!state.students.length) {
+        alert('Belum ada data siswa untuk diexport.');
+        return;
+      }
+
+      const rows = state.students.map((s, index) => {
+        const matchedSchedules = (s.scheduleIds || [])
+          .map(id => state.schedules.find(sch => String(sch.id) === String(id)))
+          .filter(Boolean)
+          .map(sch => `${sch.day} ${sch.time} (${sch.court})`)
+          .join('; ');
+
+        return {
+          'No': index + 1,
+          'Nama Lengkap': s.name,
+          'Tanggal Lahir': s.birthDate || '',
+          'Usia': s.age ?? '',
+          'Level': s.level || 'Pemula',
+          'Jadwal Latihan': matchedSchedules,
+          'Catatan Jadwal Tambahan': s.customSchedule || '',
+          'Nomor WhatsApp': s.phone || '',
+          'Alamat Lengkap': s.address || '',
+          'Jenis Identitas': s.idType || 'KTP',
+          'Jenis Iuran': getFeeTypeLabel(s),
+          'Iuran Perbulan (Rp)': Number(s.monthlyFee) || 0,
+          'Iuran Per Pertemuan (Rp)': Number(s.sessionFee) || 0,
+          'Lunas Bulanan': s.paidMonthly ? 'Ya' : 'Tidak',
+          'Lunas Pertemuan': s.paidSession ? 'Ya' : 'Tidak'
+        };
+      });
+
+      const fileSlug = slugifyFilename(getAcademyName());
+      const filename = `data-siswa-${fileSlug}-${todayISO}.xlsx`;
+
+      if (typeof XLSX !== 'undefined' && XLSX.utils) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 5 },
+          { wch: 24 },
+          { wch: 14 },
+          { wch: 8 },
+          { wch: 14 },
+          { wch: 28 },
+          { wch: 24 },
+          { wch: 16 },
+          { wch: 32 },
+          { wch: 14 },
+          { wch: 22 },
+          { wch: 18 },
+          { wch: 20 },
+          { wch: 14 },
+          { wch: 16 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
+        XLSX.writeFile(wb, filename);
+      } else {
+        const headers = Object.keys(rows[0]);
+        const csvLines = [
+          headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
+          ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `data-siswa-${fileSlug}-${todayISO}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
+    function triggerStudentsExcelImport() {
+      document.getElementById('excel-student-import-input').click();
+    }
+
+    function parseBooleanFlag(val) {
+      if (typeof val === 'boolean') return val;
+      const str = String(val ?? '').trim().toLowerCase();
+      return ['ya', 'yes', 'true', '1', 'lunas'].includes(str);
+    }
+
+    function parseExcelFeeType(val) {
+      const str = String(val ?? '').trim().toLowerCase();
+      if (str.includes('bulan') && str.includes('pertemuan')) return 'both';
+      if (str.includes('pertemuan') || str.includes('sesi') || str === 'session') return 'session';
+      return 'monthly';
+    }
+
+    function parseExcelLevel(val) {
+      const str = String(val ?? '').trim().toLowerCase();
+      if (str.includes('menengah')) return 'Menengah';
+      if (str.includes('lanjutan') || str.includes('mahir')) return 'Lanjutan';
+      return 'Pemula';
+    }
+
+    function parseExcelDateISO(val) {
+      if (!val) return '';
+      if (val instanceof Date && !Number.isNaN(val.getTime())) {
+        return val.toISOString().split('T')[0];
+      }
+      if (typeof val === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+        const dt = XLSX.SSF.parse_date_code(val);
+        if (dt && dt.y && dt.m && dt.d) {
+          const mm = String(dt.m).padStart(2, '0');
+          const dd = String(dt.d).padStart(2, '0');
+          return `${dt.y}-${mm}-${dd}`;
+        }
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toISOString().split('T')[0];
+      }
+      return '';
+    }
+
+    function matchSchedulesFromText(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return { scheduleIds: [], customSchedule: '' };
+
+      const parts = text.split(/[;|,]+/).map(p => p.trim()).filter(Boolean);
+      const matchedIds = new Set();
+      const unmatchedParts = [];
+
+      parts.forEach(part => {
+        const lowerPart = part.toLowerCase();
+        const found = (state.schedules || []).find(sch => {
+          const labelA = `${sch.day} ${sch.time} (${sch.court})`.toLowerCase();
+          const labelB = `${sch.day}, ${sch.time} - ${sch.court}`.toLowerCase();
+          return lowerPart === labelA || lowerPart === labelB || lowerPart.includes(sch.court.toLowerCase()) || labelA.includes(lowerPart);
+        });
+        if (found) {
+          matchedIds.add(found.id);
+        } else {
+          unmatchedParts.push(part);
+        }
+      });
+
+      return {
+        scheduleIds: [...matchedIds],
+        customSchedule: unmatchedParts.join(', ')
+      };
+    }
+
+    function parseCsvFallbackRows(csvText) {
+      const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+      if (lines.length < 2) return [];
+      const splitCsvLine = line => {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            res.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur);
+        return res;
+      };
+      const headers = splitCsvLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const vals = splitCsvLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = vals[idx] ?? '';
+        });
+        return obj;
+      });
+    }
+
+    function importStudentsExcel(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const isCsv = file.name.toLowerCase().endsWith('.csv');
+      const reader = new FileReader();
+
+      reader.onload = e => {
+        try {
+          let rawRows = [];
+          if (typeof XLSX !== 'undefined' && XLSX.read) {
+            const data = isCsv ? e.target.result : new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: isCsv ? 'string' : 'array' });
+            const firstSheetName = wb.SheetNames[0];
+            const ws = wb.Sheets[firstSheetName];
+            rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          } else if (isCsv) {
+            rawRows = parseCsvFallbackRows(e.target.result);
+          } else {
+            alert('Pustaka Excel tidak tersedia secara offline.');
+            return;
+          }
+
+          if (!rawRows.length) {
+            alert('File Excel kosong.');
+            return;
+          }
+
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          rawRows.forEach((row, idx) => {
+            const name = String(
+              row['Nama Lengkap'] || row['Nama'] || row['nama'] || row['Name'] || ''
+            ).trim();
+            if (!name) return;
+
+            const birthDate = parseExcelDateISO(
+              row['Tanggal Lahir'] || row['Tgl Lahir'] || row['BirthDate'] || ''
+            );
+            const rawAge = Number(row['Usia'] ?? row['Umur'] ?? row['Age']);
+            const age = birthDate
+              ? calculateAgeFromBirthDate(birthDate)
+              : (Number.isFinite(rawAge) && rawAge > 0 ? rawAge : 0);
+
+            const level = parseExcelLevel(row['Level'] || row['Level Kemampuan'] || '');
+            const phone = String(
+              row['Nomor WhatsApp'] || row['No WA'] || row['WhatsApp'] || row['Telepon'] || row['Phone'] || '-'
+            ).trim() || '-';
+            const address = String(
+              row['Alamat Lengkap'] || row['Alamat'] || row['Address'] || '-'
+            ).trim() || '-';
+
+            const schedText = row['Jadwal Latihan'] || row['Jadwal'] || '';
+            const customSchedInput = String(row['Catatan Jadwal Tambahan'] || '').trim();
+            const parsedSched = matchSchedulesFromText(schedText);
+            const combinedCustomSched = [parsedSched.customSchedule, customSchedInput]
+              .filter(Boolean)
+              .join(' • ');
+
+            const idTypeRaw = String(row['Jenis Identitas'] || row['Identitas'] || 'KTP').trim().toUpperCase();
+            const idType = idTypeRaw === 'KIA' ? 'KIA' : 'KTP';
+
+            const feeType = parseExcelFeeType(row['Jenis Iuran'] || row['Tipe Iuran'] || '');
+            const monthlyFeeNum = Number(row['Iuran Perbulan (Rp)'] ?? row['Iuran Perbulan'] ?? row['Monthly Fee']);
+            const sessionFeeNum = Number(row['Iuran Per Pertemuan (Rp)'] ?? row['Iuran Per Pertemuan'] ?? row['Session Fee']);
+            const monthlyFee = Number.isFinite(monthlyFeeNum) && monthlyFeeNum >= 0 ? monthlyFeeNum : DEFAULT_MONTHLY_FEE;
+            const sessionFee = Number.isFinite(sessionFeeNum) && sessionFeeNum >= 0 ? sessionFeeNum : DEFAULT_SESSION_FEE;
+
+            const existingIdx = state.students.findIndex(
+              s => (s.name || '').trim().toLowerCase() === name.toLowerCase()
+            );
+
+            if (existingIdx !== -1) {
+              const prevStu = state.students[existingIdx];
+              state.students[existingIdx] = {
+                ...prevStu,
+                name,
+                birthDate: birthDate || prevStu.birthDate || '',
+                age: birthDate ? age : (Number.isFinite(rawAge) && rawAge > 0 ? rawAge : prevStu.age),
+                level,
+                phone: phone !== '-' ? phone : prevStu.phone,
+                address: address !== '-' ? address : prevStu.address,
+                scheduleIds: parsedSched.scheduleIds.length ? parsedSched.scheduleIds : prevStu.scheduleIds,
+                customSchedule: combinedCustomSched || prevStu.customSchedule,
+                idType,
+                feeType,
+                monthlyFee,
+                sessionFee,
+                paidMonthly: row['Lunas Bulanan'] !== undefined ? parseBooleanFlag(row['Lunas Bulanan']) : prevStu.paidMonthly,
+                paidSession: row['Lunas Pertemuan'] !== undefined ? parseBooleanFlag(row['Lunas Pertemuan']) : prevStu.paidSession
+              };
+              updatedCount++;
+            } else {
+              state.students.push({
+                id: Date.now() + idx,
+                name,
+                birthDate,
+                age,
+                level,
+                phone,
+                address,
+                scheduleIds: parsedSched.scheduleIds,
+                customSchedule: combinedCustomSched,
+                idType,
+                idImage: '',
+                feeType,
+                monthlyFee,
+                sessionFee,
+                paidMonthly: parseBooleanFlag(row['Lunas Bulanan']),
+                paidSession: parseBooleanFlag(row['Lunas Pertemuan'])
+              });
+              addedCount++;
+            }
+          });
+
+          if (addedCount === 0 && updatedCount === 0) {
+            alert('Tidak ada baris dengan kolom "Nama Lengkap" yang valid.');
+            return;
+          }
+
+          saveData();
+          alert(`Import Excel selesai: ${addedCount} siswa baru, ${updatedCount} data diperbarui.`);
+        } catch (err) {
+          alert('Gagal mengimpor file Excel: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+
+      if (isCsv || typeof XLSX === 'undefined') {
+        reader.readAsText(file);
+      } else {
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    function openIdModal(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu || !stu.idImage) return;
+      document.getElementById('id-modal-title').textContent = `${stu.idType || 'Identitas'} — ${stu.name}`;
+      document.getElementById('id-modal-subtitle').textContent = `Tgl Lahir: ${formatDateIndo(stu.birthDate)} (${stu.age} th) • ${stu.address || '-'}`;
+      document.getElementById('id-modal-img').src = stu.idImage;
+      document.getElementById('id-modal').classList.remove('hidden');
+    }
+
+    function closeIdModal() {
+      document.getElementById('id-modal').classList.add('hidden');
+      document.getElementById('id-modal-img').src = '';
+    }
+
+    function normalizeStudents(list) {
+      return (list || []).map(s => {
+        const validTypes = ['monthly', 'session', 'both'];
+        const feeType = validTypes.includes(s.feeType) ? s.feeType : 'both';
+        const birthDate = s.birthDate || '';
+        const computedAge = birthDate ? calculateAgeFromBirthDate(birthDate) : (Number(s.age) || 0);
+        return {
+          ...s,
+          birthDate,
+          age: computedAge,
+          address: s.address || '-',
+          scheduleIds: Array.isArray(s.scheduleIds) ? s.scheduleIds : [],
+          customSchedule: s.customSchedule || '',
+          idType: s.idType || 'KTP',
+          idImage: s.idImage || '',
+          feeType,
+          monthlyFee: Number.isFinite(Number(s.monthlyFee)) ? Number(s.monthlyFee) : DEFAULT_MONTHLY_FEE,
+          sessionFee: Number.isFinite(Number(s.sessionFee)) ? Number(s.sessionFee) : DEFAULT_SESSION_FEE,
+          paidMonthly: typeof s.paidMonthly === 'boolean' ? s.paidMonthly : Boolean(s.paid),
+          paidSession: typeof s.paidSession === 'boolean' ? s.paidSession : false
+        };
+      });
+    }
+
+    let state = JSON.parse(localStorage.getItem('pickleballAcademyData')) || defaultData;
+    state.academyName = typeof state.academyName === 'string' ? state.academyName : DEFAULT_ACADEMY_NAME;
+    state.logo = state.logo || '';
+    state.logoName = state.logoName || '';
+    state.reportSignature = state.reportSignature || '';
+    state.reportPrintPlace = typeof state.reportPrintPlace === 'string' && state.reportPrintPlace.trim()
+      ? state.reportPrintPlace.trim()
+      : DEFAULT_PRINT_PLACE;
+    state.coaches = Array.isArray(state.coaches) ? normalizeCoaches(state.coaches) : normalizeCoaches(defaultData.coaches);
+    state.students = normalizeStudents(state.students);
+    if (!state.attendance) state.attendance = {};
+    state.evaluations = normalizeEvaluations(state.evaluations);
+
+    let currentChartType = 'radar';
+    let skillChartInstance = null;
+
+    document.getElementById('att-date').value = todayISO;
+    document.getElementById('eval-date').value = todayISO;
+    document.getElementById('monthly-report-month').value = currentMonthISO;
+
+    /* --- Signature Pad Helper --- */
+    const signaturePads = {};
+
+    function initSignaturePad(canvasId, { onStrokeEnd } = {}) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      let drawing = false;
+      let hasDrawn = false;
+      let lastPt = null;
+
+      function getCanvasPoint(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches && evt.touches.length ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches && evt.touches.length ? evt.touches[0].clientY : evt.clientY;
+        const scaleX = canvas.width / (rect.width || 1);
+        const scaleY = canvas.height / (rect.height || 1);
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      }
+
+      function startDraw(evt) {
+        evt.preventDefault();
+        drawing = true;
+        hasDrawn = true;
+        lastPt = getCanvasPoint(evt);
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+      }
+
+      function moveDraw(evt) {
+        if (!drawing) return;
+        evt.preventDefault();
+        const pt = getCanvasPoint(evt);
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        lastPt = pt;
+      }
+
+      function endDraw(evt) {
+        if (!drawing) return;
+        if (evt) evt.preventDefault();
+        drawing = false;
+        lastPt = null;
+        if (typeof onStrokeEnd === 'function') {
+          onStrokeEnd(canvas.toDataURL('image/png'));
+        }
+      }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+
+      const padApi = {
+        clear() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasDrawn = false;
+        },
+        loadDataUrl(dataUrl) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasDrawn = false;
+          if (!dataUrl) return;
+          const img = new Image();
+          img.onload = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            hasDrawn = true;
+          };
+          img.src = dataUrl;
+        },
+        toDataUrl() {
+          return hasDrawn ? canvas.toDataURL('image/png') : '';
+        },
+        isEmpty() {
+          return !hasDrawn;
+        }
+      };
+
+      signaturePads[canvasId] = padApi;
+      return padApi;
+    }
+
+    function updateReportSignatureStatus() {
+      const statusEl = document.getElementById('report-sig-status');
+      if (!statusEl) return;
+      const sig = getActiveReportSignature();
+      if (sig) {
+        statusEl.textContent = 'TTD siap disertakan';
+        statusEl.className = 'text-[11px] font-bold text-green-400';
+      } else {
+        statusEl.textContent = 'Belum ada TTD';
+        statusEl.className = 'text-[11px] text-slate-400';
+      }
+    }
+
+    function clearReportSignatureCanvas() {
+      if (signaturePads['report-sig-canvas']) {
+        signaturePads['report-sig-canvas'].clear();
+      }
+      state.reportSignature = '';
+      const selectEl = document.getElementById('report-coach-select');
+      if (selectEl && selectEl.value && selectEl.value !== '__custom__') {
+        const matchedCoach = (state.coaches || []).find(c => c.name === selectEl.value);
+        if (matchedCoach) {
+          matchedCoach.signature = '';
+        }
+      }
+      localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+      updateReportSignatureStatus();
+      renderStudentReport();
+    }
+
+    function getActiveReportSignature() {
+      const pad = signaturePads['report-sig-canvas'];
+      if (pad && !pad.isEmpty()) {
+        return pad.toDataUrl();
+      }
+      return state.reportSignature || '';
+    }
+
+    function syncReportSignatureWithSelectedCoach() {
+      const selectEl = document.getElementById('report-coach-select');
+      const pad = signaturePads['report-sig-canvas'];
+      if (!selectEl || !pad) return;
+
+      let chosenSig = '';
+      if (selectEl.value && selectEl.value !== '__custom__') {
+        const matchedCoach = (state.coaches || []).find(c => c.name === selectEl.value);
+        if (matchedCoach && matchedCoach.signature) {
+          chosenSig = matchedCoach.signature;
+        }
+      }
+      if (!chosenSig && state.reportSignature) {
+        chosenSig = state.reportSignature;
+      }
+
+      if (chosenSig) {
+        state.reportSignature = chosenSig;
+        pad.loadDataUrl(chosenSig);
+      } else {
+        pad.clear();
+      }
+      updateReportSignatureStatus();
+    }
+
+    function populateReportCoachSelect() {
+      const selectEl = document.getElementById('report-coach-select');
+      const customWrap = document.getElementById('report-coach-custom-wrap');
+      const customInput = document.getElementById('report-coach-custom');
+      if (!selectEl) return;
+
+      const prevVal = selectEl.value;
+      const coachOptions = (state.coaches || []).map(c => {
+        return `<option value="${c.name}">${c.name} (${c.role})</option>`;
+      });
+
+      selectEl.innerHTML = [
+        ...coachOptions,
+        `<option value="__custom__">Lainnya...</option>`,
+        `<option value="">-</option>`
+      ].join('');
+
+      if (prevVal && [...selectEl.options].some(o => o.value === prevVal)) {
+        selectEl.value = prevVal;
+      } else if (coachOptions.length > 0) {
+        selectEl.selectedIndex = 0;
+      } else {
+        selectEl.value = '__custom__';
+      }
+
+      const isCustom = selectEl.value === '__custom__';
+      customWrap.classList.toggle('hidden', !isCustom);
+      customWrap.classList.toggle('flex', isCustom);
+      syncReportSignatureWithSelectedCoach();
+    }
+
+    function onReportCoachSelectChange() {
+      const selectEl = document.getElementById('report-coach-select');
+      const customWrap = document.getElementById('report-coach-custom-wrap');
+      const isCustom = selectEl.value === '__custom__';
+      customWrap.classList.toggle('hidden', !isCustom);
+      customWrap.classList.toggle('flex', isCustom);
+      if (isCustom) {
+        document.getElementById('report-coach-custom').focus();
+      }
+      syncReportSignatureWithSelectedCoach();
+      renderStudentReport();
+    }
+
+    function getSelectedReportCoach() {
+      const selectEl = document.getElementById('report-coach-select');
+      if (!selectEl) {
+        return state.coaches && state.coaches.length ? state.coaches[0].name : '-';
+      }
+      if (selectEl.value === '__custom__') {
+        const customVal = (document.getElementById('report-coach-custom')?.value || '').trim();
+        return customVal || '-';
+      }
+      return selectEl.value || '-';
+    }
+
+    function handleStudentFeeTypeChange() {
+      const feeType = document.getElementById('stu-fee-type').value;
+      const monthlyWrap = document.getElementById('stu-monthly-fee-wrap');
+      const sessionWrap = document.getElementById('stu-session-fee-wrap');
+      const monthlyInput = document.getElementById('stu-monthly-fee');
+      const sessionInput = document.getElementById('stu-session-fee');
+
+      const showMonthly = feeType === 'monthly' || feeType === 'both';
+      const showSession = feeType === 'session' || feeType === 'both';
+
+      monthlyWrap.classList.toggle('hidden', !showMonthly);
+      sessionWrap.classList.toggle('hidden', !showSession);
+
+      monthlyInput.required = showMonthly;
+      sessionInput.required = showSession;
+    }
+
+    function getFeeTypeLabel(stu) {
+      if (stu.feeType === 'monthly') return 'Perbulan';
+      if (stu.feeType === 'session') return 'Per Pertemuan';
+      return 'Perbulan & Per Pertemuan';
+    }
+
+    function getFeeNominalSummary(stu) {
+      if (stu.feeType === 'monthly') return `${formatRupiah(stu.monthlyFee)} / bulan`;
+      if (stu.feeType === 'session') return `${formatRupiah(stu.sessionFee)} / pertemuan`;
+      return `${formatRupiah(stu.monthlyFee)}/bln • ${formatRupiah(stu.sessionFee)}/sesi`;
+    }
+
+    function isStudentPaidAll(stu) {
+      const needMonthly = stu.feeType === 'monthly' || stu.feeType === 'both';
+      const needSession = stu.feeType === 'session' || stu.feeType === 'both';
+      const okMonthly = !needMonthly || Boolean(stu.paidMonthly);
+      const okSession = !needSession || Boolean(stu.paidSession);
+      return okMonthly && okSession;
+    }
+
+    function getStudentPaymentStatusLabel(stu) {
+      if (stu.feeType === 'monthly') return stu.paidMonthly ? 'Lunas (Bulanan)' : 'Belum Lunas (Bulanan)';
+      if (stu.feeType === 'session') return stu.paidSession ? 'Lunas (Pertemuan)' : 'Belum Lunas (Pertemuan)';
+      return `${stu.paidMonthly ? 'Bulanan Lunas' : 'Bulanan Belum'} • ${stu.paidSession ? 'Sesi Lunas' : 'Sesi Belum'}`;
+    }
+
+    function getStudentCollectedAmount(s) {
+      const needMonthly = s.feeType === 'monthly' || s.feeType === 'both';
+      const needSession = s.feeType === 'session' || s.feeType === 'both';
+      const m = (needMonthly && s.paidMonthly) ? (Number(s.monthlyFee) || 0) : 0;
+      const p = (needSession && s.paidSession) ? (Number(s.sessionFee) || 0) : 0;
+      return m + p;
+    }
+
+    function getTotalRevenue() {
+      return state.students.reduce((sum, s) => sum + getStudentCollectedAmount(s), 0);
+    }
+
+    function saveData() {
+      localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+      renderAll();
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatMonthIndo(monthStr) {
+      if (!monthStr || !monthStr.includes('-')) return monthStr || '-';
+      const [y, m] = monthStr.split('-');
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+
+    function getEvaluationsByStudent(studentName) {
+      return state.evaluations
+        .filter(ev => ev.studentName === studentName)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
+    }
+
+    function getAttendanceStatsByStudent(studentId, monthFilter = '') {
+      let hadir = 0;
+      let izin = 0;
+      let alpha = 0;
+      let total = 0;
+      Object.entries(state.attendance).forEach(([dateKey, rec]) => {
+        if (monthFilter && !dateKey.startsWith(monthFilter)) return;
+        if (rec && rec[studentId]) {
+          total++;
+          if (rec[studentId] === 'Hadir') hadir++;
+          else if (rec[studentId] === 'Izin') izin++;
+          else if (rec[studentId] === 'Alpha') alpha++;
+        }
+      });
+      return { hadir, izin, alpha, total };
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        app: 'Pickleball Academy Manager',
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pickleball-academy-backup-${todayISO}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerJsonImport() {
+      document.getElementById('json-import-input').click();
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const imported = parsed && parsed.data ? parsed.data : parsed;
+          if (!imported || !Array.isArray(imported.students) || !Array.isArray(imported.schedules)) {
+            alert('Format file JSON tidak sesuai.');
+            return;
+          }
+          if (confirm('Impor backup JSON akan menggantikan data saat ini. Lanjutkan?')) {
+            state = {
+              academyName: typeof imported.academyName === 'string' && imported.academyName.trim()
+                ? imported.academyName
+                : (state.academyName || DEFAULT_ACADEMY_NAME),
+              logo: imported.logo || state.logo || '',
+              logoName: imported.logoName || state.logoName || '',
+              reportSignature: imported.reportSignature || state.reportSignature || '',
+              reportPrintPlace: typeof imported.reportPrintPlace === 'string' && imported.reportPrintPlace.trim()
+                ? imported.reportPrintPlace.trim()
+                : (state.reportPrintPlace || DEFAULT_PRINT_PLACE),
+              coaches: Array.isArray(imported.coaches) ? normalizeCoaches(imported.coaches) : normalizeCoaches(defaultData.coaches),
+              students: normalizeStudents(imported.students || []),
+              schedules: imported.schedules || [],
+              attendance: imported.attendance || {},
+              evaluations: normalizeEvaluations(imported.evaluations || [])
+            };
+            cancelEditStudent();
+            cancelEditCoach();
+            cancelEditEvaluation();
+            saveData();
+            alert('Data backup JSON berhasil dipulihkan.');
+          }
+        } catch (err) {
+          alert('Gagal membaca file JSON: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-400');
+        const indicator = btn.querySelector('span');
+        if (indicator) {
+          indicator.className = 'w-2 h-2 rounded-full bg-slate-600 shrink-0';
+        }
+      });
+      const activeBtn = document.getElementById('nav-' + tabId);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-400');
+      const activeIndicator = activeBtn.querySelector('span');
+      if (activeIndicator) {
+        activeIndicator.className = 'w-2 h-2 rounded-full bg-slate-950 shrink-0';
+      }
+
+      const academyName = getAcademyName();
+      const titles = {
+        dashboard: ['Dashboard', `Ringkasan aktivitas dan statistik ${academyName}.`],
+        students: ['Data Siswa', 'Kelola profil, jadwal latihan, tanggal lahir & usia otomatis, KTP/KIA, export/import Excel, dan iuran siswa.'],
+        coaches: ['Coach & Asisten', 'Kelola data pelatih utama, coach, asisten coach, dan tanda tangan elektronik.'],
+        schedule: ['Jadwal Latihan', 'Atur waktu, lapangan, dan fokus materi pelatihan.'],
+        attendance: ['Absensi Harian', 'Catat kehadiran siswa per tanggal latihan dan pantau rekapnya.'],
+        evaluation: ['Evaluasi Skill', 'Penilaian 13 kategori (skala 1–10).'],
+        report: ['Grafik & Raport Siswa', 'Riwayat evaluasi, coach penanda tangan, tempat & tanggal cetak raport, grafik radar/bar, download & cetak raport.'],
+        payments: ['Iuran & Keuangan', 'Kelola status pembayaran iuran perbulan dan per pertemuan serta cetak rekap keuangan.']
+      };
+      document.getElementById('page-title').textContent = titles[tabId][0];
+      document.getElementById('page-subtitle').textContent = titles[tabId][1];
+
+      if (tabId === 'students') {
+        const currentSelected = getSelectedScheduleIdsFromForm();
+        renderScheduleCheckboxOptions(currentSelected);
+        populateStudentScheduleFilter();
+        renderStudents();
+      }
+
+      if (tabId === 'report') {
+        populateReportSelectors(true);
+        populateReportCoachSelect();
+        syncReportPlaceUI();
+        renderStudentReport();
+      }
+    }
+
+    function setChartType(type) {
+      currentChartType = type;
+      const radarBtn = document.getElementById('btn-chart-radar');
+      const barBtn = document.getElementById('btn-chart-bar');
+
+      if (type === 'radar') {
+        radarBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold btn-neon-green transition';
+        barBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
+      } else {
+        barBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold btn-neon-green transition';
+        radarBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
+      }
+      renderStudentReport();
+    }
+
+    function clearCoachFormSignature() {
+      if (signaturePads['coach-sig-canvas']) {
+        signaturePads['coach-sig-canvas'].clear();
+      }
+    }
+
+    document.getElementById('coach-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('coach-edit-id').value;
+      const name = document.getElementById('coach-name').value.trim();
+      const role = document.getElementById('coach-role').value;
+      const specialty = document.getElementById('coach-specialty').value.trim();
+      const phone = document.getElementById('coach-phone').value.trim();
+      const status = document.getElementById('coach-status').value;
+      const coachPad = signaturePads['coach-sig-canvas'];
+
+      if (editId) {
+        const idx = state.coaches.findIndex(c => String(c.id) === String(editId));
+        if (idx !== -1) {
+          const sigVal = coachPad ? coachPad.toDataUrl() : (state.coaches[idx].signature || '');
+          state.coaches[idx] = {
+            ...state.coaches[idx],
+            name,
+            role,
+            specialty,
+            phone,
+            status,
+            signature: sigVal
+          };
+        }
+      } else {
+        const sigVal = coachPad ? coachPad.toDataUrl() : '';
+        state.coaches.push({
+          id: Date.now(),
+          name,
+          role,
+          specialty,
+          phone,
+          status,
+          signature: sigVal
+        });
+      }
+
+      cancelEditCoach();
+      saveData();
+    });
+
+    function startEditCoach(id) {
+      const coach = state.coaches.find(c => c.id === id);
+      if (!coach) return;
+
+      document.getElementById('coach-edit-id').value = coach.id;
+      document.getElementById('coach-name').value = coach.name || '';
+      document.getElementById('coach-role').value = coach.role || 'Coach';
+      document.getElementById('coach-specialty').value = coach.specialty === '-' ? '' : (coach.specialty || '');
+      document.getElementById('coach-phone').value = coach.phone === '-' ? '' : (coach.phone || '');
+      document.getElementById('coach-status').value = coach.status || 'Aktif';
+      if (signaturePads['coach-sig-canvas']) {
+        signaturePads['coach-sig-canvas'].loadDataUrl(coach.signature || '');
+      }
+
+      document.getElementById('coach-form-title').textContent = `Edit Coach — ${coach.name}`;
+      document.getElementById('coach-edit-badge').classList.remove('hidden');
+      document.getElementById('coach-submit-btn').textContent = 'Perbarui Coach';
+      document.getElementById('coach-cancel-btn').classList.remove('hidden');
+      document.getElementById('coach-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEditCoach() {
+      document.getElementById('coach-form').reset();
+      document.getElementById('coach-edit-id').value = '';
+      document.getElementById('coach-role').value = 'Coach';
+      document.getElementById('coach-status').value = 'Aktif';
+      clearCoachFormSignature();
+      document.getElementById('coach-form-title').textContent = 'Tambah Coach / Asisten';
+      document.getElementById('coach-edit-badge').classList.add('hidden');
+      document.getElementById('coach-submit-btn').textContent = 'Simpan Coach / Asisten';
+      document.getElementById('coach-cancel-btn').classList.add('hidden');
+    }
+
+    function deleteCoach(id) {
+      if (confirm('Hapus data coach / asisten ini?')) {
+        if (document.getElementById('coach-edit-id').value === String(id)) {
+          cancelEditCoach();
+        }
+        state.coaches = state.coaches.filter(c => c.id !== id);
+        saveData();
+      }
+    }
+
+    function renderCoaches() {
+      const tbody = document.getElementById('coach-table-body');
+      if (!tbody) return;
+
+      if (!state.coaches.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-6 text-center text-slate-500">Belum ada data coach atau asisten.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.coaches.map(c => {
+        const isActive = c.status === 'Aktif';
+        const roleBadgeClass = c.role === 'Head Coach'
+          ? 'bg-green-500/20 text-green-300 border border-green-500/30'
+          : c.role === 'Asisten Coach'
+            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+            : 'bg-slate-800 text-slate-300 border border-slate-700';
+
+        const sigHtml = c.signature
+          ? `<img src="${c.signature}" alt="TTD ${c.name}" class="h-8 max-w-[90px] object-contain border border-slate-700 rounded bg-white px-1" />`
+          : `<span class="text-xs text-slate-500">-</span>`;
+
+        return `
+          <tr class="hover:bg-slate-900/40">
+            <td class="px-5 py-3.5 font-bold text-slate-100">${c.name}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${roleBadgeClass}">${c.role}</span>
+            </td>
+            <td class="px-5 py-3.5 text-slate-300">${c.specialty || '-'}</td>
+            <td class="px-5 py-3.5 text-slate-300 whitespace-nowrap">${c.phone || '-'}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap">${sigHtml}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isActive ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">${c.status}</span>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+              <button onclick="startEditCoach(${c.id})" class="text-cyan-400 hover:text-cyan-300 text-xs font-bold">Edit</button>
+              <button onclick="deleteCoach(${c.id})" class="text-red-400 hover:text-red-300 text-xs font-bold">Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('student-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('stu-edit-id').value;
+      const name = document.getElementById('stu-name').value.trim();
+      const birthDate = document.getElementById('stu-birthdate').value;
+      const age = calculateAgeFromBirthDate(birthDate);
+      const level = document.getElementById('stu-level').value;
+      const phone = document.getElementById('stu-phone').value.trim();
+      const address = document.getElementById('stu-address').value.trim();
+      const scheduleIds = getSelectedScheduleIdsFromForm();
+      const customSchedule = document.getElementById('stu-custom-schedule').value.trim();
+      const idType = document.getElementById('stu-id-type').value;
+      const feeType = document.getElementById('stu-fee-type').value;
+      const monthlyFee = parseInt(document.getElementById('stu-monthly-fee').value) || 0;
+      const sessionFee = parseInt(document.getElementById('stu-session-fee').value) || 0;
+
+      if (editId) {
+        const idx = state.students.findIndex(s => String(s.id) === String(editId));
+        if (idx !== -1) {
+          const oldName = state.students[idx].name;
+          state.students[idx] = {
+            ...state.students[idx],
+            name,
+            birthDate,
+            age,
+            level,
+            phone,
+            address,
+            scheduleIds,
+            customSchedule,
+            idType,
+            idImage: draftIdImage,
+            feeType,
+            monthlyFee,
+            sessionFee
+          };
+
+          if (oldName && oldName !== name) {
+            state.evaluations = state.evaluations.map(ev =>
+              ev.studentName === oldName ? { ...ev, studentName: name } : ev
+            );
+          }
+        }
+      } else {
+        state.students.push({
+          id: Date.now(),
+          name,
+          birthDate,
+          age,
+          level,
+          phone,
+          address,
+          scheduleIds,
+          customSchedule,
+          idType,
+          idImage: draftIdImage,
+          feeType,
+          monthlyFee,
+          sessionFee,
+          paidMonthly: false,
+          paidSession: false
+        });
+      }
+
+      cancelEditStudent();
+      saveData();
+    });
+
+    function startEditStudent(id) {
+      const stu = state.students.find(s => s.id === id);
+      if (!stu) return;
+
+      document.getElementById('stu-edit-id').value = stu.id;
+      document.getElementById('stu-name').value = stu.name || '';
+      document.getElementById('stu-birthdate').value = stu.birthDate || '';
+      document.getElementById('stu-age').value = stu.birthDate ? calculateAgeFromBirthDate(stu.birthDate) : (stu.age || '');
+      document.getElementById('stu-level').value = stu.level || 'Pemula';
+      document.getElementById('stu-phone').value = stu.phone || '';
+      document.getElementById('stu-address').value = stu.address === '-' ? '' : (stu.address || '');
+
+      renderScheduleCheckboxOptions(stu.scheduleIds || []);
+      document.getElementById('stu-custom-schedule').value = stu.customSchedule || '';
+
+      document.getElementById('stu-id-type').value = stu.idType || 'KTP';
+      document.getElementById('stu-id-file').value = '';
+      draftIdImage = stu.idImage || '';
+      draftIdName = stu.idImage ? `${stu.idType || 'Identitas'} tersimpan` : '';
+      renderStudentIdDraftPreview();
+
+      document.getElementById('stu-fee-type').value = stu.feeType || 'monthly';
+      document.getElementById('stu-monthly-fee').value = stu.monthlyFee ?? DEFAULT_MONTHLY_FEE;
+      document.getElementById('stu-session-fee').value = stu.sessionFee ?? DEFAULT_SESSION_FEE;
+      handleStudentFeeTypeChange();
+
+      document.getElementById('student-form-title').textContent = `Edit Data Siswa — ${stu.name}`;
+      document.getElementById('student-edit-badge').classList.remove('hidden');
+      document.getElementById('stu-submit-btn').textContent = 'Perbarui Data Siswa';
+      document.getElementById('stu-cancel-btn').classList.remove('hidden');
+      document.getElementById('student-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEditStudent() {
+      document.getElementById('student-form').reset();
+      document.getElementById('stu-edit-id').value = '';
+      document.getElementById('stu-age').value = '';
+      document.getElementById('stu-id-type').value = 'KTP';
+      clearStudentIdDraft();
+      document.getElementById('stu-fee-type').value = 'monthly';
+      document.getElementById('stu-monthly-fee').value = DEFAULT_MONTHLY_FEE;
+      document.getElementById('stu-session-fee').value = DEFAULT_SESSION_FEE;
+      handleStudentFeeTypeChange();
+      renderScheduleCheckboxOptions([]);
+
+      document.getElementById('student-form-title').textContent = 'Tambah Siswa Baru';
+      document.getElementById('student-edit-badge').classList.add('hidden');
+      document.getElementById('stu-submit-btn').textContent = 'Simpan Data Siswa';
+      document.getElementById('stu-cancel-btn').classList.add('hidden');
+    }
+
+    function deleteStudent(id) {
+      if (confirm('Hapus siswa ini dari daftar?')) {
+        if (document.getElementById('stu-edit-id').value === String(id)) {
+          cancelEditStudent();
+        }
+        state.students = state.students.filter(s => s.id !== id);
+        saveData();
+      }
+    }
+
+    document.getElementById('schedule-form').addEventListener('submit', e => {
+      e.preventDefault();
+      state.schedules.push({
+        id: Date.now(),
+        day: document.getElementById('sch-day').value,
+        time: document.getElementById('sch-time').value,
+        court: document.getElementById('sch-court').value.trim(),
+        focus: document.getElementById('sch-focus').value.trim()
+      });
+      e.target.reset();
+      saveData();
+    });
+
+    function deleteSchedule(id) {
+      state.schedules = state.schedules.filter(s => s.id !== id);
+      state.students = state.students.map(s => ({
+        ...s,
+        scheduleIds: (s.scheduleIds || []).filter(sid => String(sid) !== String(id))
+      }));
+      saveData();
+    }
+
+    document.getElementById('eval-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('eval-edit-id').value;
+      const skillValues = {};
+      let filledCount = 0;
+
+      SKILL_ITEMS.forEach(item => {
+        const el = document.getElementById('eval-' + item.key);
+        const parsed = parseOptionalSkillScore(el ? el.value : '');
+        skillValues[item.key] = parsed;
+        if (parsed !== null) filledCount++;
+      });
+
+      if (filledCount === 0) {
+        alert('Isi minimal satu kategori skill sebelum menyimpan.');
+        return;
+      }
+
+      const payload = {
+        date: document.getElementById('eval-date').value || todayISO,
+        studentName: document.getElementById('eval-student').value,
+        ...skillValues,
+        note: document.getElementById('eval-note').value.trim() || '-'
+      };
+
+      if (editId) {
+        const idx = state.evaluations.findIndex(ev => ev.id === Number(editId));
+        if (idx !== -1) {
+          state.evaluations[idx] = { ...state.evaluations[idx], ...payload };
+        }
+      } else {
+        state.evaluations.unshift({
+          id: Date.now(),
+          ...payload
+        });
+      }
+
+      cancelEditEvaluation();
+      saveData();
+    });
+
+    function startEditEvaluation(id) {
+      const ev = state.evaluations.find(item => item.id === id);
+      if (!ev) return;
+
+      const selectEl = document.getElementById('eval-student');
+      if (![...selectEl.options].some(opt => opt.value === ev.studentName)) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = ev.studentName;
+        extraOpt.textContent = ev.studentName;
+        selectEl.appendChild(extraOpt);
+      }
+
+      document.getElementById('eval-edit-id').value = ev.id;
+      document.getElementById('eval-date').value = ev.date || todayISO;
+      selectEl.value = ev.studentName;
+      SKILL_ITEMS.forEach(item => {
+        const el = document.getElementById('eval-' + item.key);
+        const val = parseOptionalSkillScore(ev[item.key]);
+        if (el) el.value = val !== null ? val : '';
+      });
+      document.getElementById('eval-note').value = ev.note === '-' ? '' : ev.note;
+
+      document.getElementById('eval-form-title').textContent = 'Edit Evaluasi';
+      document.getElementById('eval-submit-btn').textContent = 'Perbarui Evaluasi';
+      document.getElementById('eval-cancel-btn').classList.remove('hidden');
+      document.getElementById('eval-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEditEvaluation() {
+      document.getElementById('eval-form').reset();
+      document.getElementById('eval-edit-id').value = '';
+      document.getElementById('eval-date').value = todayISO;
+      document.getElementById('eval-form-title').textContent = 'Evaluasi Perkembangan Siswa';
+      document.getElementById('eval-submit-btn').textContent = 'Simpan Evaluasi';
+      document.getElementById('eval-cancel-btn').classList.add('hidden');
+    }
+
+    function deleteEvaluation(id) {
+      if (confirm('Hapus data evaluasi ini?')) {
+        if (document.getElementById('eval-edit-id').value === String(id)) {
+          cancelEditEvaluation();
+        }
+        state.evaluations = state.evaluations.filter(ev => ev.id !== id);
+        saveData();
+      }
+    }
+
+    function togglePaymentType(id, type) {
+      const stu = state.students.find(s => s.id === id);
+      if (!stu) return;
+      if (type === 'monthly') {
+        stu.paidMonthly = !stu.paidMonthly;
+      } else if (type === 'session') {
+        stu.paidSession = !stu.paidSession;
+      }
+      saveData();
+    }
+
+    function setAttendance(studentId, status) {
+      const dateVal = document.getElementById('att-date').value || todayISO;
+      if (!state.attendance[dateVal]) state.attendance[dateVal] = {};
+      state.attendance[dateVal][studentId] = status;
+      saveData();
+    }
+
+    function getAttendanceBadge(status) {
+      if (status === 'Hadir') return 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+      if (status === 'Izin') return 'bg-amber-500/20 text-amber-400 border border-amber-500/30';
+      if (status === 'Alpha') return 'bg-red-500/20 text-red-400 border border-red-500/30';
+      return 'bg-slate-800 text-slate-400 border border-slate-700';
+    }
+
+    function renderAttendance() {
+      const dateVal = document.getElementById('att-date').value || todayISO;
+      const dayRecords = state.attendance[dateVal] || {};
+
+      document.getElementById('attendance-table-body').innerHTML = state.students.length
+        ? state.students.map(s => {
+            const currentStatus = dayRecords[s.id] || 'Belum Diabsen';
+            return `
+              <tr class="hover:bg-slate-900/40">
+                <td class="px-5 py-3.5 font-bold text-slate-100">${s.name}</td>
+                <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300">${s.level}</span></td>
+                <td class="px-5 py-3.5">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${getAttendanceBadge(currentStatus)}">${currentStatus}</span>
+                </td>
+                <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                  <button onclick="setAttendance(${s.id}, 'Hadir')" class="px-2.5 py-1 text-xs rounded-lg font-bold ${currentStatus === 'Hadir' ? 'bg-emerald-500 text-slate-950 shadow-[0_0_10px_rgba(34,197,94,0.3)]' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-emerald-500'}">Hadir</button>
+                  <button onclick="setAttendance(${s.id}, 'Izin')" class="px-2.5 py-1 text-xs rounded-lg font-bold ${currentStatus === 'Izin' ? 'bg-amber-500 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.3)]' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500'}">Izin</button>
+                  <button onclick="setAttendance(${s.id}, 'Alpha')" class="px-2.5 py-1 text-xs rounded-lg font-bold ${currentStatus === 'Alpha' ? 'bg-red-500 text-slate-950 shadow-[0_0_10px_rgba(239,68,68,0.3)]' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-red-500'}">Alpha</button>
+                </td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="4" class="px-5 py-6 text-center text-slate-500">Tambahkan siswa terlebih dahulu di menu Data Siswa.</td></tr>';
+
+      document.getElementById('attendance-summary-list').innerHTML = state.students.map(s => {
+        const stats = getAttendanceStatsByStudent(s.id);
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/40 flex items-center justify-between">
+            <div>
+              <p class="font-bold text-slate-100">${s.name}</p>
+              <p class="text-xs text-slate-400 mt-0.5">${s.level} • ${s.age} th</p>
+            </div>
+            <span class="text-xs font-bold bg-green-500/10 border border-green-500/20 px-2.5 py-1 rounded-full text-green-400 shadow-[0_0_10px_rgba(34,197,94,0.1)]">
+              Hadir: ${stats.hadir} / ${stats.total} sesi
+            </span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderStudents() {
+      populateStudentScheduleFilter();
+
+      const nameQuery = (document.getElementById('filter-stu-name')?.value || '').trim().toLowerCase();
+      const levelFilter = document.getElementById('filter-stu-level')?.value || '';
+      const scheduleFilter = document.getElementById('filter-stu-schedule')?.value || '';
+
+      const filteredStudents = state.students.filter(s => {
+        const matchesName = !nameQuery || (s.name || '').toLowerCase().includes(nameQuery);
+        const matchesLevel = !levelFilter || s.level === levelFilter;
+
+        let matchesSchedule = true;
+        if (scheduleFilter) {
+          const ids = Array.isArray(s.scheduleIds) ? s.scheduleIds.map(String) : [];
+          const hasCustom = Boolean(s.customSchedule && s.customSchedule.trim());
+
+          if (scheduleFilter.startsWith('sch:')) {
+            const targetId = scheduleFilter.slice(4);
+            matchesSchedule = ids.includes(targetId);
+          } else if (scheduleFilter === '__custom__') {
+            matchesSchedule = hasCustom;
+          } else if (scheduleFilter === '__none__') {
+            matchesSchedule = ids.length === 0 && !hasCustom;
+          }
+        }
+
+        return matchesName && matchesLevel && matchesSchedule;
+      });
+
+      const countBadge = document.getElementById('student-filter-count');
+      if (countBadge) {
+        countBadge.textContent = filteredStudents.length === state.students.length
+          ? `${state.students.length} siswa`
+          : `Menampilkan ${filteredStudents.length} dari ${state.students.length} siswa`;
+      }
+
+      const tbody = document.getElementById('student-table-body');
+      if (!state.students.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-5 py-6 text-center text-slate-500">Belum ada data siswa.</td></tr>';
+        return;
+      }
+
+      if (!filteredStudents.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-5 py-6 text-center text-slate-500">Tidak ada siswa yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredStudents.map(s => {
+        const schedules = getStudentSchedulesSummary(s);
+        const schedulesHtml = schedules.length
+          ? `<div class="space-y-1">${schedules.map(item => `<span class="inline-block bg-slate-900 border border-slate-800 text-slate-300 text-[11px] font-bold px-2 py-0.5 rounded-lg">${item}</span>`).join(' ')}</div>`
+          : '<span class="text-xs text-slate-500">Belum dipilih</span>';
+
+        const idCellHtml = s.idImage
+          ? `
+            <button type="button" onclick="openIdModal(${s.id})" class="group flex items-center gap-2 text-left">
+              <img src="${s.idImage}" alt="${s.idType || 'Identitas'}" class="h-9 w-12 object-cover rounded-lg border border-slate-700 group-hover:opacity-85 shrink-0" />
+              <div>
+                <span class="block text-xs font-bold text-green-400 group-hover:underline">${s.idType || 'KTP'}</span>
+                <span class="block text-[10px] text-slate-500">Lihat</span>
+              </div>
+            </button>`
+          : `<span class="text-xs text-slate-500">${s.idType || 'KTP/KIA'}: -</span>`;
+
+        return `
+          <tr class="hover:bg-slate-900/40 align-top">
+            <td class="px-5 py-3.5 font-bold text-slate-100">${s.name}</td>
+            <td class="px-5 py-3.5 text-slate-300 whitespace-nowrap">
+              <div>${formatDateIndo(s.birthDate)}</div>
+              <div class="text-xs font-bold text-green-400">${s.age} tahun</div>
+            </td>
+            <td class="px-5 py-3.5 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-400 border border-green-500/20">${s.level}</span></td>
+            <td class="px-5 py-3.5 min-w-[160px]">${schedulesHtml}</td>
+            <td class="px-5 py-3.5 text-slate-300 max-w-[220px]">
+              <div class="text-xs text-slate-100 font-bold">${s.phone}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${s.address || '-'}</div>
+            </td>
+            <td class="px-5 py-3.5 whitespace-nowrap">${idCellHtml}</td>
+            <td class="px-5 py-3.5 text-slate-300 whitespace-nowrap">
+              <div class="text-xs font-bold text-green-400">${getFeeNominalSummary(s)}</div>
+              <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">${getFeeTypeLabel(s)}</div>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+              <button onclick="startEditStudent(${s.id})" class="text-cyan-400 hover:text-cyan-300 text-xs font-bold">Edit</button>
+              <button onclick="deleteStudent(${s.id})" class="text-red-400 hover:text-red-300 text-xs font-bold">Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderAcademyIdentity();
+      renderStudents();
+      renderCoaches();
+
+      const evalSelect = document.getElementById('eval-student');
+      const prevEvalStudent = evalSelect.value;
+      evalSelect.innerHTML = '<option value="">-- Pilih Siswa --</option>' +
+        state.students.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+      if (prevEvalStudent && [...evalSelect.options].some(o => o.value === prevEvalStudent)) {
+        evalSelect.value = prevEvalStudent;
+      }
+
+      const totalRevenue = getTotalRevenue();
+
+      document.getElementById('stat-students').textContent = state.students.length;
+      document.getElementById('stat-sessions').textContent = state.schedules.length;
+      const todayAtt = state.attendance[todayISO] || {};
+      const hadirToday = Object.values(todayAtt).filter(v => v === 'Hadir').length;
+      document.getElementById('stat-attendance').textContent = `${hadirToday} / ${state.students.length}`;
+      document.getElementById('stat-revenue').textContent = formatRupiah(totalRevenue);
+
+      document.getElementById('dashboard-schedule-list').innerHTML = state.schedules.length
+        ? state.schedules.slice(0, 4).map(s => `
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/40 border border-slate-800">
+              <div>
+                <p class="font-bold text-slate-100">${s.day}, ${s.time} • ${s.court}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${s.focus}</p>
+              </div>
+              <span class="text-xs font-bold text-green-400 bg-green-500/10 border border-green-500/20 px-2.5 py-1 rounded-full">Aktif</span>
+            </div>`).join('')
+        : '<p class="text-slate-500">Belum ada jadwal latihan.</p>';
+
+      document.getElementById('dashboard-student-list').innerHTML = state.students.length
+        ? state.students.slice(-4).reverse().map(s => `
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/40 border border-slate-800">
+              <div>
+                <p class="font-bold text-slate-100">${s.name}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${s.age} th • ${s.level} • ${s.phone}</p>
+              </div>
+              <span class="text-xs font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-full">${getFeeTypeLabel(s)}</span>
+            </div>`).join('')
+        : '<p class="text-slate-500">Belum ada siswa terdaftar.</p>';
+
+      document.getElementById('schedule-cards').innerHTML = state.schedules.length
+        ? state.schedules.map(s => `
+            <div class="glass-card p-5 rounded-2xl flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-green-400">${s.day}</span>
+                  <span class="text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 px-2.5 py-0.5 rounded-full">${s.time}</span>
+                </div>
+                <h4 class="font-extrabold text-white text-base">${s.court}</h4>
+                <p class="text-sm text-slate-400 mt-1">${s.focus}</p>
+              </div>
+              <button onclick="deleteSchedule(${s.id})" class="mt-4 text-xs text-red-400 hover:text-red-300 font-bold self-start">Hapus Jadwal</button>
+            </div>`).join('')
+        : '<p class="text-slate-500 text-sm">Belum ada jadwal latihan.</p>';
+
+      renderAttendance();
+
+      document.getElementById('eval-table-body').innerHTML = state.evaluations.length
+        ? state.evaluations.map(ev => {
+            const avg = getSkillAverage(ev);
+            const skillCells = SKILL_ITEMS.map(item => {
+              const val = parseOptionalSkillScore(ev[item.key]);
+              return `<td class="px-2.5 py-3 text-center ${val !== null ? 'font-bold text-slate-100' : 'text-slate-600'}">${val !== null ? val : '-'}</td>`;
+            }).join('');
+            return `
+              <tr class="hover:bg-slate-900/40">
+                <td class="px-4 py-3 text-slate-300 whitespace-nowrap">${formatDateIndo(ev.date)}</td>
+                <td class="px-4 py-3 font-bold text-slate-100 whitespace-nowrap">${ev.studentName}</td>
+                ${skillCells}
+                <td class="px-3 py-3 text-center font-extrabold text-green-400 whitespace-nowrap">${avg}</td>
+                <td class="px-4 py-3 text-slate-300 min-w-[180px]">${ev.note}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                  <button onclick="startEditEvaluation(${ev.id})" class="text-cyan-400 hover:text-cyan-300 text-xs font-bold">Edit</button>
+                  <button onclick="deleteEvaluation(${ev.id})" class="text-red-400 hover:text-red-300 text-xs font-bold">Hapus</button>
+                </td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="18" class="px-5 py-6 text-center text-slate-500">Belum ada catatan evaluasi.</td></tr>';
+
+      document.getElementById('payment-table-body').innerHTML = state.students.length
+        ? state.students.map(s => {
+            const showMonthly = s.feeType === 'monthly' || s.feeType === 'both';
+            const showSession = s.feeType === 'session' || s.feeType === 'both';
+            const allPaid = isStudentPaidAll(s);
+
+            const actionButtons = [
+              showMonthly
+                ? `<button onclick="togglePaymentType(${s.id}, 'monthly')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${s.paidMonthly ? 'bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700' : 'bg-green-500 hover:bg-green-400 text-slate-950'}">${s.paidMonthly ? 'Batal Lunas Bulanan' : 'Tandai Lunas Bulanan'}</button>`
+                : '',
+              showSession
+                ? `<button onclick="togglePaymentType(${s.id}, 'session')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${s.paidSession ? 'bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'}">${s.paidSession ? 'Batal Lunas Sesi' : 'Tandai Lunas Sesi'}</button>`
+                : ''
+            ].filter(Boolean).join(' ');
+
+            return `
+              <tr class="hover:bg-slate-900/40">
+                <td class="px-5 py-4 font-bold text-slate-100">${s.name}</td>
+                <td class="px-5 py-4 text-slate-300 whitespace-nowrap font-medium">${getFeeTypeLabel(s)}</td>
+                <td class="px-5 py-4 text-green-400 font-bold whitespace-nowrap">${getFeeNominalSummary(s)}</td>
+                <td class="px-5 py-4 whitespace-nowrap">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${allPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-[0_0_10px_rgba(34,197,94,0.15)]' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                    ${getStudentPaymentStatusLabel(s)}
+                  </span>
+                </td>
+                <td class="px-5 py-4 text-right whitespace-nowrap space-x-1.5">${actionButtons}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="5" class="px-5 py-6 text-center text-slate-500">Belum ada data siswa.</td></tr>';
+
+      populateReportSelectors(false);
+      populateReportCoachSelect();
+      syncReportPlaceUI();
+      if (!document.getElementById('tab-report').classList.contains('hidden')) {
+        renderStudentReport();
+      }
+    }
+
+    function populateReportSelectors(resetHistoryToLatest = false) {
+      const studentSelect = document.getElementById('report-student-select');
+      const evalSelect = document.getElementById('report-eval-select');
+
+      if (!state.students.length) {
+        studentSelect.innerHTML = '<option value="">Belum ada siswa</option>';
+        evalSelect.innerHTML = '<option value="">-</option>';
+        return;
+      }
+
+      const prevStudent = studentSelect.value;
+      studentSelect.innerHTML = state.students
+        .map(s => `<option value="${s.id}">${s.name} (${s.level})</option>`)
+        .join('');
+
+      if (prevStudent && state.students.some(s => String(s.id) === String(prevStudent))) {
+        studentSelect.value = prevStudent;
+      }
+
+      const selectedStudent = state.students.find(s => String(s.id) === String(studentSelect.value)) || state.students[0];
+      const historyList = getEvaluationsByStudent(selectedStudent.name);
+
+      if (!historyList.length) {
+        evalSelect.innerHTML = '<option value="">Belum ada evaluasi</option>';
+        return;
+      }
+
+      const prevEval = resetHistoryToLatest ? '' : evalSelect.value;
+      evalSelect.innerHTML = historyList
+        .map((ev, idx) => `<option value="${ev.id}">${formatDateIndo(ev.date)} — Rata-rata ${getSkillAverage(ev)}${idx === 0 ? ' (Terbaru)' : ''}</option>`)
+        .join('');
+
+      if (prevEval && historyList.some(ev => String(ev.id) === String(prevEval))) {
+        evalSelect.value = prevEval;
+      }
+    }
+
+    function onReportStudentChange() {
+      populateReportSelectors(true);
+      renderStudentReport();
+    }
+
+    function getSelectedReportContext() {
+      const studentSelect = document.getElementById('report-student-select');
+      const evalSelect = document.getElementById('report-eval-select');
+      if (!state.students.length) return null;
+
+      const student = state.students.find(s => String(s.id) === String(studentSelect.value)) || state.students[0];
+      const historyList = getEvaluationsByStudent(student.name);
+      if (!historyList.length) return { student, historyList: [], evaluation: null };
+
+      const evaluation = historyList.find(ev => String(ev.id) === String(evalSelect.value)) || historyList[0];
+      return { student, historyList, evaluation };
+    }
+
+    function buildSignatureBlockHtml(coachName, printDateWithPlace) {
+      const sigDataUrl = getActiveReportSignature();
+      const sigImgHtml = sigDataUrl
+        ? `<img src="${sigDataUrl}" alt="Tanda tangan" class="h-14 max-w-[190px] object-contain mx-auto my-1" />`
+        : `<div class="h-14 flex items-center justify-center text-[11px] italic text-slate-500 border-b border-dashed border-slate-700 mx-4 my-1">Tanda Tangan Coach</div>`;
+
+      return `
+        <div class="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="text-xs text-slate-400 space-y-0.5">
+            <p>Tanggal Cetak Raport: <strong class="text-slate-200">${printDateWithPlace}</strong></p>
+            <p>Coach Penanda Tangan: <strong class="text-slate-200">${coachName}</strong></p>
+          </div>
+          <div class="w-full sm:w-64 text-center bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <p class="text-[11px] text-slate-400">${printDateWithPlace}</p>
+            <p class="text-xs font-bold text-slate-200 mt-0.5">Coach Penanda Tangan</p>
+            ${sigImgHtml}
+            <p class="text-xs font-bold text-green-400 underline decoration-slate-600 underline-offset-4 mt-1">${coachName}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentReport() {
+      const container = document.getElementById('student-report-content');
+      const ctxData = getSelectedReportContext();
+      const academyName = getAcademyName();
+      const coachName = getSelectedReportCoach();
+      const printDateWithPlace = getFormattedPrintDateWithPlace();
+
+      if (!ctxData) {
+        container.innerHTML = '<div class="glass-card p-6 rounded-2xl text-sm text-slate-500">Tambahkan data siswa terlebih dahulu untuk melihat grafik dan raport.</div>';
+        return;
+      }
+
+      const { student, historyList, evaluation } = ctxData;
+      const attStats = getAttendanceStatsByStudent(student.id);
+      const attendanceRate = attStats.total > 0 ? Math.round((attStats.hadir / attStats.total) * 100) : 0;
+      const studentSchedules = getStudentSchedulesSummary(student);
+
+      if (!evaluation) {
+        container.innerHTML = `
+          <div class="glass-card p-6 rounded-2xl shadow-sm">
+            <h3 class="font-extrabold text-lg text-white">Raport — ${student.name} (${academyName})</h3>
+            <p class="text-xs text-slate-400 mt-1">Coach: <strong>${coachName}</strong> • Tanggal Evaluasi: <strong>${formatDateIndo(todayISO)}</strong> • Tanggal Cetak: <strong>${printDateWithPlace}</strong></p>
+            <p class="text-sm text-slate-400 mt-3">Belum ada data evaluasi skill untuk siswa ini.</p>
+            ${buildSignatureBlockHtml(coachName, printDateWithPlace)}
+          </div>`;
+        return;
+      }
+
+      const avgScore = getSkillAverage(evaluation);
+      const rawScores = SKILL_ITEMS.map(item => parseOptionalSkillScore(evaluation[item.key]));
+      const chartScores = rawScores.map(v => v ?? 0);
+      const filledCount = rawScores.filter(v => v !== null).length;
+      const evalDateFormatted = formatDateIndo(evaluation.date);
+
+      const historyChipsHtml = historyList.map(ev => {
+        const isSelected = String(ev.id) === String(evaluation.id);
+        return `
+          <button onclick="selectReportEvaluationById(${ev.id})" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isSelected ? 'bg-green-500 text-slate-950 border-green-400 shadow-[0_0_12px_rgba(34,197,94,0.3)]' : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-900'}">
+            ${formatDateIndo(ev.date)} (${getSkillAverage(ev)})
+          </button>`;
+      }).join('');
+
+      const skillCardsHtml = SKILL_ITEMS.map((item, idx) => {
+        const val = rawScores[idx];
+        const isFilled = val !== null;
+        const pct = isFilled ? (val / 10) * 100 : 0;
+        return `
+          <div class="p-3.5 rounded-xl border ${isFilled ? 'border-slate-800 bg-slate-950/60' : 'border-dashed border-slate-800 bg-slate-950/20'}">
+            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-300">${item.label}</span>
+              <span class="${isFilled ? 'text-green-400 font-extrabold' : 'text-slate-600'}">${isFilled ? `${val} / 10` : 'Kosong'}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800/40">
+              <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const idDocHtml = student.idImage
+        ? `
+          <div class="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${student.idImage}" alt="${student.idType}" class="h-12 w-20 object-cover rounded-lg border border-slate-800 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-200">Dokumen ${student.idType || 'KTP/KIA'}</p>
+                <p class="text-[11px] text-slate-400 truncate">${student.address || '-'}</p>
+              </div>
+            </div>
+            <button onclick="openIdModal(${student.id})" class="text-xs font-bold text-green-400 hover:text-green-300 shrink-0">Lihat Penuh</button>
+          </div>`
+        : `<p class="text-xs text-slate-400 mt-3">Alamat: <strong>${student.address || '-'}</strong> • ${student.idType || 'KTP/KIA'}: <span class="text-slate-500 italic">Belum diunggah</span></p>`;
+
+      const reportLogoBadge = state.logo
+        ? `<img src="${state.logo}" alt="Logo ${academyName}" class="h-11 w-11 object-contain rounded-xl border border-slate-800 p-1 bg-slate-900 shrink-0 shadow-[0_0_12px_rgba(34,197,94,0.15)]" />`
+        : '';
+
+      container.innerHTML = `
+        <div class="glass-card p-4 rounded-2xl">
+          <p class="text-xs font-bold text-green-400 uppercase tracking-wider mb-2">Riwayat Evaluasi ${student.name} (${historyList.length} catatan)</p>
+          <div class="flex flex-wrap gap-2">${historyChipsHtml}</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card p-6 rounded-2xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-extrabold text-white">Visualisasi Skill (${currentChartType === 'radar' ? 'Radar' : 'Bar'})</h3>
+                <p class="text-xs text-slate-400">${student.name} • ${evalDateFormatted}</p>
+              </div>
+              <span class="text-sm font-extrabold text-green-400 bg-green-500/10 border border-green-500/30 px-3 py-1 rounded-full shadow-[0_0_12px_rgba(34,197,94,0.15)]">Rata-rata: ${avgScore}</span>
+            </div>
+            <div class="relative h-80 w-full">
+              <canvas id="student-skill-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl flex flex-col justify-between space-y-5">
+            <div>
+              <div class="border-b border-slate-800 pb-4 mb-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-green-400">${academyName}</p>
+                    <h3 class="text-xl font-extrabold text-white mt-1">${student.name}</h3>
+                    <p class="text-xs text-slate-300 mt-1">
+                      Tanggal Evaluasi: <strong>${evalDateFormatted}</strong>  •  Coach: <strong>${coachName}</strong>
+                    </p>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                      Tanggal Cetak Raport: <strong>${printDateWithPlace}</strong>
+                    </p>
+                  </div>
+                  ${reportLogoBadge}
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5">
+                  Lahir: ${formatDateIndo(student.birthDate)} (<strong>${student.age} th</strong>) • Level: <strong>${student.level}</strong> • WA: ${student.phone}
+                </p>
+                <p class="text-xs text-slate-400 mt-1">
+                  Jadwal Latihan: <strong>${studentSchedules.length ? studentSchedules.join(', ') : 'Belum dipilih'}</strong>
+                </p>
+                <p class="text-xs text-slate-400 mt-1">
+                  Iuran: <strong>${getFeeNominalSummary(student)}</strong>
+                </p>
+                ${idDocHtml}
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                  <p class="text-[11px] text-slate-400">Rata-rata Skill</p>
+                  <p class="text-lg font-extrabold text-green-400 mt-0.5">${avgScore}</p>
+                  <p class="text-[10px] text-slate-500">${filledCount}/13 kategori</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                  <p class="text-[11px] text-slate-400">Kehadiran</p>
+                  <p class="text-lg font-extrabold text-slate-100 mt-0.5">${attendanceRate}%</p>
+                  <p class="text-[10px] text-slate-500">${attStats.hadir}/${attStats.total} sesi</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                  <p class="text-[11px] text-slate-400">Status Iuran</p>
+                  <p class="text-xs font-bold mt-1 ${isStudentPaidAll(student) ? 'text-green-400' : 'text-amber-400'}">
+                    ${getStudentPaymentStatusLabel(student)}
+                  </p>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-green-500/5 border border-green-500/20">
+                <p class="text-xs font-bold text-green-400 mb-1">Catatan Pelatih</p>
+                <p class="text-sm text-slate-200">${evaluation.note}</p>
+              </div>
+
+              ${buildSignatureBlockHtml(coachName, printDateWithPlace)}
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-white mb-4">Rincian Skor Kategori Skill (${filledCount} Terisi)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            ${skillCardsHtml}
+          </div>
+        </div>
+      `;
+
+      if (skillChartInstance) {
+        skillChartInstance.destroy();
+      }
+
+      const canvasCtx = document.getElementById('student-skill-chart').getContext('2d');
+      const labels = SKILL_ITEMS.map(item => item.label);
+
+      if (currentChartType === 'radar') {
+        skillChartInstance = new Chart(canvasCtx, {
+          type: 'radar',
+          data: {
+            labels,
+            datasets: [{
+              label: `${student.name} (${evalDateFormatted})`,
+              data: chartScores,
+              fill: true,
+              backgroundColor: 'rgba(34, 197, 94, 0.2)',
+              borderColor: '#22C55E',
+              pointBackgroundColor: '#22C55E',
+              pointBorderColor: '#fff',
+              pointHoverBackgroundColor: '#fff',
+              pointHoverBorderColor: '#22C55E'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0,
+                max: 10,
+                ticks: { stepSize: 2, color: '#64748b', backdropColor: 'transparent' },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                angleLines: { color: 'rgba(255, 255, 255, 0.08)' },
+                pointLabels: { color: '#cbd5e1', font: { weight: 'bold' } }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: '#fff' } }
+            }
+          }
+        });
+      } else {
+        skillChartInstance = new Chart(canvasCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `${student.name} (${evalDateFormatted})`,
+              data: chartScores,
+              backgroundColor: 'rgba(34, 197, 94, 0.8)',
+              borderColor: '#22C55E',
+              borderWidth: 1,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 10,
+                ticks: { stepSize: 2, color: '#64748b' },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' }
+              },
+              x: {
+                ticks: { color: '#cbd5e1' },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { labels: { color: '#fff' } }
+            }
+          }
+        });
+      }
+    }
+
+    function selectReportEvaluationById(evalId) {
+      document.getElementById('report-eval-select').value = String(evalId);
+      renderStudentReport();
+    }
+
+    function triggerPrintWithHtml(htmlContent) {
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = htmlContent;
+      window.print();
+    }
+
+    function downloadHtmlFile(filename, bodyHtml, titleText) {
+      const fullHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${titleText}</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; padding: 24px; max-width: 960px; margin: 0 auto; background: #ffffff; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>`;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function slugifyFilename(text) {
+      return (text || 'laporan')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'laporan';
+    }
+
+    function buildSkillBarChartSvg(skillAverages, titleLabel) {
+      const width = 660;
+      const height = 220;
+      const padLeft = 36;
+      const padRight = 16;
+      const padTop = 24;
+      const padBottom = 56;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+      const count = SKILL_ITEMS.length;
+      const slotW = plotW / count;
+      const barW = Math.max(18, slotW * 0.56);
+
+      let gridLines = '';
+      for (let v = 0; v <= 10; v += 2) {
+        const y = padTop + plotH - (v / 10) * plotH;
+        gridLines += `
+          <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${padLeft - 7}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b">${v}</text>
+        `;
+      }
+
+      const bars = SKILL_ITEMS.map((item, idx) => {
+        const raw = skillAverages[idx];
+        const hasVal = raw !== null && raw !== undefined && !Number.isNaN(Number(raw));
+        const val = hasVal ? Number(raw) : 0;
+        const barH = (val / 10) * plotH;
+        const x = padLeft + idx * slotW + (slotW - barW) / 2;
+        const y = padTop + plotH - barH;
+        const cx = x + barW / 2;
+        const labelVal = hasVal ? val.toFixed(1) : '-';
+        return `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(hasVal ? 1 : 0, barH).toFixed(1)}" rx="3" fill="${hasVal ? '#16a34a' : '#cbd5e1'}" />
+          <text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${hasVal ? '#0f172a' : '#94a3b8'}">${labelVal}</text>
+          <text x="${cx.toFixed(1)}" y="${(height - padBottom + 12).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#334155" transform="rotate(-28, ${cx.toFixed(1)}, ${(height - padBottom + 12).toFixed(1)})">${item.label}</text>
+        `;
+      }).join('');
+
+      return `
+        <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:14px;background:#ffffff;">
+          <div style="font-size:11px;font-weight:700;color:#0f172a;margin-bottom:6px;">${titleLabel} (Skala 1–10)</div>
+          <svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:225px;display:block;">
+            ${gridLines}
+            <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="#94a3b8" stroke-width="1" />
+            <line x1="${padLeft}" y1="${padTop + plotH}" x2="${width - padRight}" y2="${padTop + plotH}" stroke="#94a3b8" stroke-width="1" />
+            ${bars}
+          </svg>
+        </div>
+      `;
+    }
+
+    function buildPrintSignatureBoxHtml(coachName, printDateWithPlace) {
+      const sigDataUrl = getActiveReportSignature();
+      const sigImgHtml = sigDataUrl
+        ? `<img src="${sigDataUrl}" alt="Tanda tangan" style="height:56px;max-width:180px;object-fit:contain;margin:4px auto;display:block;" />`
+        : `<div style="height:56px;line-height:56px;font-size:11px;font-style:italic;color:#94a3b8;border-bottom:1px dashed #cbd5e1;margin:4px 12px;">Tanda Tangan Coach</div>`;
+
+      return `
+        <div style="margin-top:18px;display:flex;justify-content:flex-end;">
+          <div style="width:255px;border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;text-align:center;background:#f8fafc;font-size:11px;">
+            <div style="color:#64748b;">${printDateWithPlace}</div>
+            <div style="font-weight:700;color:#0f172a;margin-top:2px;">Coach Penanda Tangan</div>
+            ${sigImgHtml}
+            <div style="font-weight:700;color:#0f172a;text-decoration:underline;margin-top:4px;">${coachName}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildStudentReportMarkup(student, evaluation) {
+      const academyName = getAcademyName();
+      const coachName = getSelectedReportCoach();
+      const attStats = getAttendanceStatsByStudent(student.id);
+      const printDateWithPlace = getFormattedPrintDateWithPlace();
+
+      const scores = evaluation
+        ? SKILL_ITEMS.map(item => parseOptionalSkillScore(evaluation[item.key]))
+        : SKILL_ITEMS.map(() => null);
+      const evalDateLabel = evaluation ? formatDateIndo(evaluation.date) : formatDateIndo(todayISO);
+      const studentSchedules = getStudentSchedulesSummary(student);
+      const chartHtml = evaluation
+        ? buildSkillBarChartSvg(scores, `Grafik Skill — ${student.name} (${evalDateLabel})`)
+        : '';
+
+      const skillRows = evaluation
+        ? SKILL_ITEMS.map(item => {
+            const val = parseOptionalSkillScore(evaluation[item.key]);
+            return `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${item.label}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;font-weight:600;color:${val !== null ? '#0f172a' : '#94a3b8'};">${val !== null ? `${val} / 10` : '-'}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="2" style="border:1px solid #cbd5e1;padding:10px;text-align:center;">Belum ada data evaluasi.</td></tr>';
+
+      const avgScore = evaluation ? getSkillAverage(evaluation) : '-';
+      const idPrintHtml = student.idImage
+        ? `<div style="margin-top:8px;"><strong>Lampiran ${student.idType || 'KTP/KIA'}:</strong><br/><img src="${student.idImage}" alt="${student.idType}" style="max-height:110px;border:1px solid #cbd5e1;border-radius:4px;margin-top:4px;" /></div>`
+        : '';
+
+      return `
+        ${buildReportLogoHeaderHtml()}
+        <h1 style="font-size:20px;font-weight:700;margin-bottom:2px;">Raport Perkembangan Siswa — ${academyName}</h1>
+        <p style="font-size:11px;color:#475569;margin-bottom:14px;">Tanggal Evaluasi: <strong>${evalDateLabel}</strong>  |  Coach: <strong>${coachName}</strong>  |  Tanggal Cetak Raport: <strong>${printDateWithPlace}</strong></p>
+
+        <div style="border:1px solid #cbd5e1;padding:10px 12px;margin-bottom:14px;font-size:12px;">
+          <strong>Nama Siswa:</strong> ${student.name}  | 
+          <strong>Tanggal Evaluasi:</strong> ${evalDateLabel}  | 
+          <strong>Coach:</strong> ${coachName}  | 
+          <strong>Tanggal Cetak:</strong> ${printDateWithPlace}<br/>
+          <span style="display:inline-block;margin-top:4px;"><strong>Tgl Lahir:</strong> ${formatDateIndo(student.birthDate)} (${student.age} th)  |  <strong>Level:</strong> ${student.level}  |  <strong>Kehadiran:</strong> ${attStats.hadir}/${attStats.total} sesi  |  <strong>Rata-rata Skill:</strong> <strong>${avgScore}</strong></span><br/>
+          <span style="display:inline-block;margin-top:4px;"><strong>Jadwal Latihan:</strong> ${studentSchedules.length ? studentSchedules.join(', ') : '-'}</span><br/>
+          <span style="display:inline-block;margin-top:4px;"><strong>Alamat:</strong> ${student.address || '-'}  |  <strong>WA:</strong> ${student.phone}</span><br/>
+          <span style="display:inline-block;margin-top:4px;"><strong>Skema Iuran:</strong> ${getFeeTypeLabel(student)} (${getFeeNominalSummary(student)}) — <strong>${getStudentPaymentStatusLabel(student)}</strong></span>
+          ${idPrintHtml}
+        </div>
+
+        ${chartHtml}
+
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Kategori Penilaian (13 Skill)</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;width:120px;">Nilai</th>
+            </tr>
+          </thead>
+          <tbody>${skillRows}</tbody>
+        </table>
+
+        <div style="border:1px solid #cbd5e1;padding:10px 12px;font-size:12px;">
+          <strong>Catatan Pelatih (${coachName} • ${evalDateLabel}):</strong><br/>
+          ${evaluation ? evaluation.note : '-'}
+        </div>
+
+        ${buildPrintSignatureBoxHtml(coachName, printDateWithPlace)}
+      `;
+    }
+
+    function buildMonthlyReportMarkup(monthVal) {
+      const academyName = getAcademyName();
+      const coachName = getSelectedReportCoach();
+      const targetMonth = monthVal || currentMonthISO;
+      const monthLabel = formatMonthIndo(targetMonth);
+      const printDateWithPlace = getFormattedPrintDateWithPlace();
+
+      const monthEvals = state.evaluations.filter(ev => (ev.date || '').startsWith(targetMonth));
+      const allSkillAverages = SKILL_ITEMS.map(item => {
+        const vals = monthEvals
+          .map(ev => parseOptionalSkillScore(ev[item.key]))
+          .filter(v => v !== null);
+        if (!vals.length) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+      });
+      const chartHtml = buildSkillBarChartSvg(allSkillAverages, `Grafik Rata-Rata 13 Skill Akademi (${monthLabel})`);
+
+      const studentSelectEl = document.getElementById('report-student-select');
+      const selectedStudentId = studentSelectEl ? studentSelectEl.value : '';
+      const focusedStudent = state.students.find(s => String(s.id) === String(selectedStudentId));
+
+      let focusedSectionHtml = '';
+      if (focusedStudent) {
+        const stuMonthEvals = monthEvals.filter(ev => ev.studentName === focusedStudent.name);
+        const stuSkillAvgs = SKILL_ITEMS.map(item => {
+          const vals = stuMonthEvals
+            .map(ev => parseOptionalSkillScore(ev[item.key]))
+            .filter(v => v !== null);
+          if (!vals.length) return null;
+          return vals.reduce((a, b) => a + b, 0) / vals.length;
+        });
+        const stuAtt = getAttendanceStatsByStudent(focusedStudent.id, targetMonth);
+        const stuNotes = stuMonthEvals.map(ev => `${formatDateIndo(ev.date)}: ${ev.note}`).join(' | ') || '-';
+
+        focusedSectionHtml = `
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:14px;background:#f8fafc;">
+            <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:4px;">Detail Bulanan Siswa Terpilih: ${focusedStudent.name} (${focusedStudent.level}, ${focusedStudent.age} th)</div>
+            <div style="font-size:11px;color:#475569;margin-bottom:8px;">
+              Coach: <strong>${coachName}</strong>  | 
+              Evaluasi Bulan Ini: <strong>${stuMonthEvals.length}x</strong>  | 
+              Kehadiran Bulan Ini: <strong>${stuAtt.hadir}/${stuAtt.total} sesi</strong>  | 
+              Iuran: <strong>${getStudentPaymentStatusLabel(focusedStudent)}</strong>
+            </div>
+            ${buildSkillBarChartSvg(stuSkillAvgs, `Grafik 13 Skill Bulanan — ${focusedStudent.name} (${monthLabel})`)}
+            <div style="font-size:11px;color:#334155;"><strong>Catatan Evaluasi Bulan Ini:</strong> ${stuNotes}</div>
+          </div>
+        `;
+      }
+
+      const rowsHtml = state.students.length
+        ? state.students.map(s => {
+            const stuEvals = monthEvals.filter(ev => ev.studentName === s.name);
+            const avgText = stuEvals.length
+              ? (stuEvals
+                  .map(ev => getSkillAverage(ev))
+                  .filter(v => v !== '-')
+                  .reduce((acc, v, _, arr) => acc + Number(v) / arr.length, 0) || 0).toFixed(1)
+              : '-';
+            const att = getAttendanceStatsByStudent(s.id, targetMonth);
+            const latestNote = stuEvals.length ? stuEvals[0].note : '-';
+
+            return `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">${s.name}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${s.level}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${stuEvals.length}x</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;font-weight:700;color:#15803d;">${avgText}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${att.hadir}/${att.total}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${getStudentPaymentStatusLabel(s)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${latestNote}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="7" style="border:1px solid #cbd5e1;padding:10px;text-align:center;">Belum ada data siswa.</td></tr>';
+
+      return `
+        ${buildReportLogoHeaderHtml()}
+        <h1 style="font-size:20px;font-weight:700;margin-bottom:2px;">Raport Bulanan Siswa — ${academyName}</h1>
+        <p style="font-size:11px;color:#475569;margin-bottom:14px;">Periode: <strong>${monthLabel}</strong>  |  Coach: <strong>${coachName}</strong>  |  Total Evaluasi Bulan Ini: <strong>${monthEvals.length}</strong>  |  Tanggal Cetak Raport: <strong>${printDateWithPlace}</strong></p>
+
+        ${chartHtml}
+        ${focusedSectionHtml}
+
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Nama Siswa</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Level</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">Jml Eval</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">Rata-rata</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">Hadir</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Status Iuran</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Catatan Terbaru</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        ${buildPrintSignatureBoxHtml(coachName, printDateWithPlace)}
+      `;
+    }
+
+    function printStudentReportCard() {
+      const ctxData = getSelectedReportContext();
+      if (!ctxData || !ctxData.student) {
+        alert('Pilih siswa terlebih dahulu.');
+        return;
+      }
+      triggerPrintWithHtml(buildStudentReportMarkup(ctxData.student, ctxData.evaluation));
+    }
+
+    function downloadStudentReportHtml() {
+      const ctxData = getSelectedReportContext();
+      if (!ctxData || !ctxData.student) {
+        alert('Pilih siswa terlebih dahulu.');
+        return;
+      }
+      const datePart = ctxData.evaluation && ctxData.evaluation.date ? ctxData.evaluation.date : todayISO;
+      const filename = `raport-${slugifyFilename(ctxData.student.name)}-${datePart}.html`;
+      const html = buildStudentReportMarkup(ctxData.student, ctxData.evaluation);
+      downloadHtmlFile(filename, html, `Raport ${ctxData.student.name}`);
+    }
+
+    function printMonthlyReport() {
+      const monthVal = document.getElementById('monthly-report-month').value || currentMonthISO;
+      triggerPrintWithHtml(buildMonthlyReportMarkup(monthVal));
+    }
+
+    function downloadMonthlyReportHtml() {
+      const monthVal = document.getElementById('monthly-report-month').value || currentMonthISO;
+      const filename = `raport-bulanan-${monthVal}.html`;
+      const html = buildMonthlyReportMarkup(monthVal);
+      downloadHtmlFile(filename, html, `Raport Bulanan ${formatMonthIndo(monthVal)}`);
+    }
+
+    function printEvaluationReport() {
+      const academyName = getAcademyName();
+      const printDateWithPlace = getFormattedPrintDateWithPlace();
+
+      const headerSkills = SKILL_ITEMS.map(item =>
+        `<th style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;">${item.label}</th>`
+      ).join('');
+
+      const rows = state.evaluations.length
+        ? state.evaluations.map(ev => {
+            const skillCols = SKILL_ITEMS.map(item => {
+              const val = parseOptionalSkillScore(ev[item.key]);
+              return `<td style="border:1px solid #cbd5e1;padding:5px 4px;text-align:center;color:${val !== null ? '#0f172a' : '#94a3b8'};">${val !== null ? val : '-'}</td>`;
+            }).join('');
+            return `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;">${formatDateIndo(ev.date)}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;font-weight:600;">${ev.studentName}</td>
+                ${skillCols}
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-weight:700;">${getSkillAverage(ev)}</td>
+                <td style="border:1px solid #cbd5e1;padding:5px 6px;">${ev.note}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="17" style="border:1px solid #cbd5e1;padding:10px;text-align:center;">Belum ada data evaluasi.</td></tr>';
+
+      triggerPrintWithHtml(`
+        ${buildReportLogoHeaderHtml()}
+        <h1 style="font-size:20px;font-weight:700;margin-bottom:4px;">Laporan Evaluasi Skill Siswa (13 Kategori) — ${academyName}</h1>
+        <p style="font-size:12px;color:#475569;margin-bottom:14px;">Tanggal Cetak: <strong>${printDateWithPlace}</strong></p>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Tanggal</th>
+              <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Nama Siswa</th>
+              ${headerSkills}
+              <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;">Rata2</th>
+              <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Catatan</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `);
+    }
+
+    function printFinancialSummary() {
+      const academyName = getAcademyName();
+      const printDateWithPlace = getFormattedPrintDateWithPlace();
+      const totalRevenue = getTotalRevenue();
+      const paidStudentsCount = state.students.filter(s => isStudentPaidAll(s)).length;
+
+      const rowsHtml = state.students.length
+        ? state.students.map(s => {
+            const collected = getStudentCollectedAmount(s);
+            return `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:600;">${s.name}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${s.level}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${getFeeTypeLabel(s)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${getFeeNominalSummary(s)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;">${getStudentPaymentStatusLabel(s)}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:700;">${formatRupiah(collected)}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:10px;text-align:center;">Belum ada data iuran siswa.</td></tr>';
+
+      triggerPrintWithHtml(`
+        ${buildReportLogoHeaderHtml()}
+        <h1 style="font-size:20px;font-weight:700;margin-bottom:4px;">Rekap Keuangan & Iuran Siswa — ${academyName}</h1>
+        <p style="font-size:12px;color:#475569;margin-bottom:14px;">Tanggal Cetak: <strong>${printDateWithPlace}</strong></p>
+
+        <div style="margin-bottom:14px;font-size:12px;">
+          <strong>Total Siswa:</strong> ${state.students.length}  | 
+          <strong>Lunas Penuh:</strong> ${paidStudentsCount} siswa  | 
+          <strong>Total Pemasukan Terkumpul:</strong> <strong>${formatRupiah(totalRevenue)}</strong>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Nama Siswa</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Level</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Jenis Iuran</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Rincian Nominal</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Status Pembayaran</th>
+              <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Terkumpul</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `);
+    }
+
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    initSignaturePad('coach-sig-canvas');
+    initSignaturePad('report-sig-canvas', {
+      onStrokeEnd: dataUrl => {
+        state.reportSignature = dataUrl;
+        const selectEl = document.getElementById('report-coach-select');
+        if (selectEl && selectEl.value && selectEl.value !== '__custom__') {
+          const matchedCoach = (state.coaches || []).find(c => c.name === selectEl.value);
+          if (matchedCoach) {
+            matchedCoach.signature = dataUrl;
+          }
+        }
+        localStorage.setItem('pickleballAcademyData', JSON.stringify(state));
+        updateReportSignatureStatus();
+        renderStudentReport();
+      }
+    });
+
+    handleStudentFeeTypeChange();
+    renderScheduleCheckboxOptions([]);
+    renderStudentIdDraftPreview();
+    renderAll();
+  </script>
+</body>
+</html>
